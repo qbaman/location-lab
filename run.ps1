@@ -6,12 +6,33 @@ $VenvPython = Join-Path $VenvRoot "Scripts\python.exe"
 Set-Location -LiteralPath $ProjectRoot
 
 if (-not (Test-Path -LiteralPath $VenvPython)) {
-    $PythonLauncher = Get-Command py -ErrorAction SilentlyContinue
-    if (-not $PythonLauncher) {
-        throw "Python 3.12 is required. Install Python 3.12 with the Windows Python launcher, then run this script again."
+    $PythonCommand = $null
+    $PythonArguments = @()
+
+    $PythonExe = Get-Command python -ErrorAction SilentlyContinue
+    if ($PythonExe) {
+        $Version = & $PythonExe.Source -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
+        if ($LASTEXITCODE -eq 0 -and $Version -eq "3.12") {
+            $PythonCommand = $PythonExe.Source
+        }
     }
 
-    & $PythonLauncher.Source -3.12 -m venv $VenvRoot
+    if (-not $PythonCommand) {
+        $PythonLauncher = Get-Command py -ErrorAction SilentlyContinue
+        if ($PythonLauncher) {
+            & $PythonLauncher.Source -3.12 -c "import sys; print(sys.version_info.minor)" *> $null
+            if ($LASTEXITCODE -eq 0) {
+                $PythonCommand = $PythonLauncher.Source
+                $PythonArguments = @("-3.12")
+            }
+        }
+    }
+
+    if (-not $PythonCommand) {
+        throw "Python 3.12 is required. Install Python 3.12, then run this script again."
+    }
+
+    & $PythonCommand @PythonArguments -m venv $VenvRoot
     if ($LASTEXITCODE -ne 0) {
         throw "Could not create the project virtual environment. Confirm Python 3.12 is installed."
     }

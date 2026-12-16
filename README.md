@@ -11,7 +11,7 @@ The first build includes a local map, manual coordinate entry, route drawing, sp
 ## What you need
 
 - Windows 10 or 11, 64-bit
-- Python 3.12 and the Python launcher (`py`)
+- Python 3.12 (`python` or the `py` launcher)
 - Git, to clone the project
 - Apple's iTunes for Windows installer, which provides the Apple Mobile Device Service used for USB connections ([Apple download](https://www.apple.com/itunes/download/win64))
 - An iPhone or iPad on iOS/iPadOS 17.4 or later
