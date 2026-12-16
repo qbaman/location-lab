@@ -30,14 +30,16 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   min-height: 78px; background: var(--paper); border-bottom: 1px solid var(--line);
   display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; padding: 0 34px; gap: 24px;
 }
-.brand { width: fit-content; display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
+.brand { width: fit-content; display: flex; align-items: center; gap: 8px; }
+.brand-home { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
+.brand-credit { color: #829098; font: 500 9px/1 'DM Sans', sans-serif; text-decoration: none; }
+.brand-credit:hover { color: var(--green); text-decoration: underline; }
 .brand-mark { width: 34px; height: 34px; border-radius: 12px; position: relative; background: var(--green); display: grid; place-items: center; box-shadow: 0 5px 12px #167d6526; }
 .brand-mark::before { content: ''; width: 13px; height: 16px; border: 2px solid #fff; border-radius: 10px 10px 11px 11px; transform: rotate(0deg); position: absolute; top: 6px; }
 .brand-mark::after { content: ''; width: 4px; height: 4px; background: #fff; border-radius: 50%; position: absolute; top: 12px; }
 .brand-mark span { width: 7px; height: 7px; position: absolute; top: 18px; transform: rotate(45deg); border-right: 2px solid #fff; border-bottom: 2px solid #fff; }
 .brand-name { display: flex; align-items: baseline; gap: 6px; font: 800 17px/1 'Manrope', sans-serif; letter-spacing: -.75px; }
 .brand-name span { color: var(--green); }
-.brand-name small { color: #829098; font: 500 9px/1 'DM Sans', sans-serif; letter-spacing: 0; }
 .topbar-center { display: flex; justify-content: center; align-items: center; gap: 13px; white-space: nowrap; }
 .eyebrow { color: #7a8991; font-size: 9px; font-weight: 700; letter-spacing: 1.35px; }
 .divider { height: 15px; width: 1px; background: var(--line); }
