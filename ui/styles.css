@@ -89,6 +89,15 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .route-layer { z-index: 2; pointer-events: none; }
 .route-layer polyline { fill: none; stroke: var(--green); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 3px #09281e48); vector-effect: non-scaling-stroke; }
 .map-marker { position: absolute; z-index: 3; width: 34px; height: 44px; transform: translate(-50%, -100%); pointer-events: none; }
+.device-position { position: absolute; z-index: 4; width: 16px; height: 16px; transform: translate(-50%, -50%); border: 3px solid white; border-radius: 50%; background: #2477c5; box-shadow: 0 0 0 5px #2477c540; pointer-events: none; }
+.location-dialog { width: min(390px, 92vw); border: 1px solid var(--line); border-radius: 14px; padding: 22px; color: var(--ink); }
+.location-dialog::backdrop { background: #18323b66; }
+.location-dialog h2 { margin: 0; font-size: 20px; }
+.location-dialog p { font-size: 13px; line-height: 1.5; color: #51636b; }
+.location-dialog label { display: block; font-size: 12px; font-weight: 600; }
+.location-dialog input { width: 100%; margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.location-dialog small { color: #9b402c; }
+.dialog-actions { display: flex; gap: 12px; margin-top: 15px; }
 .marker-halo { width: 32px; height: 32px; position: absolute; bottom: 3px; left: 1px; border: 1px solid #167d6552; border-radius: 50%; background: #167d6515; animation: marker-wave 2.4s ease-out infinite; }
 .marker-dot { width: 19px; height: 19px; position: absolute; bottom: 7px; left: 7px; display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; background: var(--green); box-shadow: 0 2px 7px #193b3352; }
 .marker-dot i { width: 5px; height: 5px; border-radius: 50%; background: white; }

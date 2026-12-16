@@ -37,6 +37,7 @@
             <div><strong>World map</strong><small id="mapSubheading">Choose a point or build a route</small></div>
           </div>
           <div class="map-actions">
+            <button class="quiet-button" id="currentLocationButton" type="button" aria-label="Current location" title="Show current device location"><span aria-hidden="true">◎</span> Current location</button>
             <button class="quiet-button" id="recenterButton" type="button" title="Return to the default map view"><span aria-hidden="true">↺</span> Reset view</button>
             <button class="icon-button" id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
             <button class="icon-button" id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
@@ -57,6 +58,7 @@
           <div class="tile-layer" id="tileLayer" aria-hidden="true"></div>
           <svg class="route-layer" id="routeLayer" aria-hidden="true"><polyline id="routeLine" points=""></polyline></svg>
           <div class="map-marker" id="mapMarker" hidden aria-hidden="true"><span class="marker-halo"></span><span class="marker-dot"><i></i></span></div>
+          <div class="device-position" id="devicePosition" role="img" hidden></div>
           <div class="map-center-crosshair" aria-hidden="true"><span></span><span></span></div>
           <div class="map-loading" id="mapLoading" aria-live="polite"><span class="loading-dot"></span>Loading map tiles</div>
           <div class="map-error" id="mapError" hidden>Map tiles are unavailable. Check your internet connection.</div>
@@ -129,6 +131,16 @@
         <div class="device-footnote"><span class="tiny-shield" aria-hidden="true">◇</span><span>Use your own test device. Location simulation stops when you clear it or close this app.</span></div>
       </aside>
     </main>
+    <dialog class="location-dialog" id="locationDialog" aria-labelledby="locationDialogTitle">
+      <h2 id="locationDialogTitle">Show your device’s location</h2>
+      <p>Live GPS is available on the device itself. Open Maps on your iPhone or iPad, tap its location arrow, and drop a pin on the blue dot. Paste the pin’s coordinates here to show that position on this map.</p>
+      <form id="importPosition">
+        <label for="deviceCoordinates">Coordinates or Apple Maps link containing coordinates</label>
+        <input id="deviceCoordinates" placeholder="51.5074, -0.1278" autocomplete="off" required>
+        <small id="coordinateError" role="status"></small>
+        <div class="dialog-actions"><button class="secondary-button" id="dismissLocation" type="button">Cancel</button><button class="primary-button" type="submit">Show on map</button></div>
+      </form>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 </body>

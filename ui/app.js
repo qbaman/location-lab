@@ -12,7 +12,8 @@
     'speedValue', 'routeDistance', 'routeDuration', 'startRouteButton', 'routeButtonText',
     'clearRouteButton', 'clearRouteSimulationButton', 'zoomIn', 'zoomOut', 'recenterButton', 'toast',
     'mapSubheading', 'historyList', 'historyCount', 'clearHistoryButton',
-    'placeSearch', 'placeQuery', 'searchFeedback', 'searchResults'
+    'placeSearch', 'placeQuery', 'searchFeedback', 'searchResults', 'currentLocationButton',
+    'devicePosition', 'locationDialog', 'importPosition', 'deviceCoordinates', 'coordinateError', 'dismissLocation'
   ].map((id) => [id, document.getElementById(id)]));
 
   const HISTORY_KEY = 'location-lab-simulation-history-v1';
@@ -25,6 +26,7 @@
     point: null,
     route: [],
     routePosition: null,
+    viewedPosition: null,
     speed: 5,
     device: { connected: false, simulation_active: false },
     dragging: null,
@@ -118,6 +120,13 @@
   }
 
   function drawOverlays() {
+    const devicePosition = mapPosition(state.viewedPosition?.point);
+    elements.devicePosition.hidden = !devicePosition;
+    if (devicePosition) {
+      elements.devicePosition.style.left = devicePosition.x + 'px';
+      elements.devicePosition.style.top = devicePosition.y + 'px';
+      elements.devicePosition.setAttribute('aria-label', state.viewedPosition.label);
+    }
     const bounds = elements.mapViewport.getBoundingClientRect();
     elements.routeLayer.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
     const routePoints = state.route.map(mapPosition).filter(Boolean);
@@ -239,6 +248,11 @@
 
   function updateDevice(device) {
     state.device = device || { connected: false, simulation_active: false };
+    if (state.viewedPosition?.simulated) {
+      const point = state.device.simulated_point;
+      state.viewedPosition = point ? { ...state.viewedPosition, point } : null;
+      drawOverlays();
+    }
     elements.deviceStatus.dataset.state = state.device.state || 'disconnected';
     elements.deviceLabel.textContent = state.device.label || 'Waiting for iPhone or iPad';
     elements.deviceDetail.textContent = state.device.detail || 'Connect a trusted device over USB.';
@@ -597,11 +611,63 @@
 
   elements.mapViewport.addEventListener('wheel', (event) => {
     event.preventDefault();
+    if (!event.deltaY) return;
     const nextZoom = clamp(state.zoom + (event.deltaY < 0 ? 1 : -1), 2, 18);
     if (nextZoom === state.zoom) return;
+    const bounds = elements.mapViewport.getBoundingClientRect();
+    const dx = event.clientX - bounds.left - bounds.width / 2;
+    const dy = event.clientY - bounds.top - bounds.height / 2;
+    const center = toWorld(state.center.latitude, state.center.longitude, state.zoom);
+    const scale = 2 ** (nextZoom - state.zoom);
+    const worldHeight = TILE_SIZE * 2 ** nextZoom;
+    state.center = fromWorld((center.x + dx) * scale - dx,
+      clamp((center.y + dy) * scale - dy, 0, worldHeight), nextZoom);
     state.zoom = nextZoom;
     renderMap();
   }, { passive: false });
+
+  function showDevicePosition(point, simulated) {
+    const label = simulated ? 'Current simulated device position' : 'Position copied from your device';
+    state.viewedPosition = { point, simulated, label };
+    state.center = point;
+    state.zoom = 16;
+    renderMap();
+    showToast(label);
+  }
+
+  elements.currentLocationButton.addEventListener('click', async () => {
+    await refreshDevice();
+    const point = state.device.simulated_point;
+    if (point) {
+      showDevicePosition(point, true);
+      return;
+    }
+    elements.coordinateError.textContent = '';
+    elements.deviceCoordinates.value = '';
+    if (!elements.locationDialog.open) elements.locationDialog.showModal();
+  });
+  elements.dismissLocation.addEventListener('click', () => elements.locationDialog.close());
+  elements.importPosition.addEventListener('submit', (event) => {
+    event.preventDefault();
+    let coordinates = elements.deviceCoordinates.value.trim();
+    if (/^https?:\/\//i.test(coordinates)) {
+      try {
+        const url = new URL(coordinates);
+        const params = url.searchParams;
+        coordinates = url.hostname === 'maps.apple.com'
+          ? params.get('coordinate') || params.get('ll') || '' : '';
+      } catch { coordinates = ''; }
+    }
+    const pair = coordinates.match(/^\(?\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([NS]?)\s*[,;]\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([EW]?)\s*\)?$/i);
+    if (!pair || Math.abs(Number(pair[1])) > 90 || Math.abs(Number(pair[3])) > 180) {
+      elements.coordinateError.textContent = 'Paste latitude, longitude from the pin. A shortened link has no coordinates.';
+      return;
+    }
+    elements.locationDialog.close();
+    const latitude = pair[2] ? Math.abs(Number(pair[1])) * (/S/i.test(pair[2]) ? -1 : 1) : Number(pair[1]);
+    const longitude = pair[4] ? Math.abs(Number(pair[3])) * (/W/i.test(pair[4]) ? -1 : 1) : Number(pair[3]);
+    showDevicePosition({ latitude, longitude }, false);
+  });
 
   elements.zoomIn.addEventListener('click', () => { state.zoom = clamp(state.zoom + 1, 2, 18); renderMap(); });
   elements.zoomOut.addEventListener('click', () => { state.zoom = clamp(state.zoom - 1, 2, 18); renderMap(); });

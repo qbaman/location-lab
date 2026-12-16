@@ -20,6 +20,10 @@ Yes. Keep the device connected, unlocked as needed, and trusted over USB while u
 
 Route playback moves in straight segments between stops, so a route can cross buildings. Walking and driving along roads are planned for a future version.
 
+## How does Current location work?
+
+During simulation the blue dot shows the last position accepted by the connected device. With simulation off, open Maps on the device and drop a pin on your current position. Open the pin details, copy its coordinates, and paste them into **Current location**. This shows a snapshot. The USB simulation service has no live GPS feed. [Apple’s guide to copying coordinates](https://support.apple.com/guide/ipad/ipadcc61a197/ipados)
+
 ## What is in Simulation history?
 
 It is a short, local record of coordinates that Location Lab successfully sent to the device. The browser keeps at most 100 entries in its own local storage. It is not a sensor log or a full history of where the device physically travelled. Use **Clear history** to remove it.

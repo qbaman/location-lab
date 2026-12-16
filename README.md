@@ -44,6 +44,7 @@ Unlock and pair your device, then enable **Settings → Privacy & Security → D
 
 - Search for a place or address and select a match, click the map, or enter coordinates. In Single point mode, a search result becomes the destination.
 - Use **Set device location** to start simulation and **Stop simulation & restore GPS** to clear it.
+- Scroll over a map feature to zoom around it. **Current location** shows the active simulated position. For a real position, copy the coordinates of your location pin from Maps on the device and paste them into the dialog.
 - Choose **Route** and click the map to add stops. Set a movement speed and play the route.
 - Open **Simulation history** to review recent locations sent by Location Lab. It is stored in the current browser only and can be cleared in the interface.
 
