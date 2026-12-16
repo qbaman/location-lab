@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -150,6 +151,11 @@ class DeviceBridge:
                     except Exception as exc:
                         await self._close_session()
                         self._device_id = device.serial
+                        print(
+                            f"[location-lab] Developer-service connection failed "
+                            f"({type(exc).__name__}): {_diagnostic_message(exc, device.serial)}",
+                            flush=True,
+                        )
                         self._set_status(
                             "needs-setup",
                             "Device found, developer service unavailable",
@@ -224,6 +230,13 @@ def _friendly_device_error(error: Exception) -> str:
         return "Enable Developer Mode in Settings, restart the device if asked, then reconnect it."
     if "pair" in message or "trust" in message:
         return "Unlock the device and tap Trust This Computer. If needed, reconnect the cable."
-    if "17." in message or "unsupported" in message or "version" in message:
+    if any(version in message for version in ("17.0", "17.1", "17.2", "17.3")):
         return "The first device bridge targets iOS/iPadOS 17.4 or later with Developer Mode enabled."
-    return "Check that Developer Mode is enabled, the device is unlocked and trusted, and it runs iOS/iPadOS 17.4 or later."
+    return "Apple's developer service could not start. Check pairing and Developer Mode, then reconnect the device."
+
+
+def _diagnostic_message(error: Exception, device_id: str) -> str:
+    message = str(error).replace(device_id, "[device-id]")
+    message = re.sub(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{16}\b|\b[0-9a-f]{40}\b", "[device-id]", message)
+    message = re.sub(r"(?i)C:\\Users\\[^\\\s]+", "[user-path]", message)
+    return message[:320] or "No additional details."

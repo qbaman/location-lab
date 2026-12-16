@@ -4,6 +4,7 @@ __pycache__/
 venv/
 dist/
 build/
+*.egg-info/
 *.spec
 *.log
 location_lab_state.json
