@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f5">
+  <meta name="description" content="Location Lab by Aman is a local-first desktop companion for iPhone and iPad developer location simulation.">
+  <title>Location Lab by Aman</title>
+  <style>
+    :root { color-scheme: light; --ink:#152824; --muted:#63756f; --paper:#fff; --canvas:#f6f8f5; --green:#147c62; --green-dark:#0e5c49; --mint:#e8f4ee; --line:#e3e9e4; --orange:#e79a62; font-family:Inter,"Segoe UI",Arial,sans-serif; background:var(--canvas); color:var(--ink); font-synthesis:none; text-rendering:optimizeLegibility; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; min-width:320px; }
+    a { color:inherit; }
+    a:focus-visible, summary:focus-visible { outline:3px solid #7cc4a8; outline-offset:3px; }
+    .wrap { width:min(1120px,calc(100% - 44px)); margin:0 auto; }
+    .topbar { height:76px; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+    .brand { display:flex; align-items:center; gap:11px; text-decoration:none; }
+    .mark { width:37px; height:37px; display:grid; place-items:center; border-radius:13px; background:var(--green); color:white; box-shadow:0 7px 18px #147c6228; }
+    .mark svg { width:21px; height:21px; }
+    .brand-name { font-size:16px; font-weight:800; letter-spacing:-.65px; }
+    .brand-name span { color:var(--green); }
+    .brand-name small { margin-left:7px; color:#87958f; font-size:10px; font-weight:500; letter-spacing:0; }
+    nav { display:flex; align-items:center; gap:26px; color:#63756f; font-size:12px; }
+    nav a { text-decoration:none; }
+    nav a:hover { color:var(--green); }
+    .nav-cta { padding:10px 15px; border:1px solid var(--line); border-radius:9px; background:white; color:var(--ink); font-weight:700; }
+    .hero { padding:56px 0 72px; }
+    .hero-grid { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:58px; }
+    .tag { display:inline-flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid #dce8df; border-radius:999px; background:#fbfdfb; color:#59756a; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .tag i { width:7px; height:7px; border-radius:50%; background:#46aa7c; box-shadow:0 0 0 4px #46aa7c20; }
+    h1 { max-width:590px; margin:19px 0 17px; font-size:clamp(42px,6vw,68px); line-height:.99; letter-spacing:-.065em; }
+    .hero-copy { max-width:500px; margin:0; color:var(--muted); font-size:16px; line-height:1.75; }
+    .hero-copy strong { color:#31483f; font-weight:700; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:26px; }
+    .button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border:1px solid transparent; border-radius:10px; text-decoration:none; font-size:12px; font-weight:700; transition:transform .18s ease,background .18s ease; }
+    .button:hover { transform:translateY(-1px); }
+    .button.primary { background:var(--green); color:white; box-shadow:0 5px 13px #147c6228; }
+    .button.primary:hover { background:var(--green-dark); }
+    .button.secondary { border-color:var(--line); background:white; color:#344b42; }
+    .hero-meta { display:flex; flex-wrap:wrap; gap:17px; margin-top:24px; color:#809088; font-size:10px; }
+    .hero-meta span { display:flex; align-items:center; gap:6px; }
+    .hero-meta b { color:#4d7061; font-weight:700; }
+    .preview { position:relative; min-height:390px; overflow:hidden; border:1px solid #dce6df; border-radius:20px; background:#edf3ec; box-shadow:0 24px 60px #244a3617; }
+    .preview-top { position:absolute; z-index:2; top:17px; left:17px; right:17px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .preview-title { padding:10px 12px; border:1px solid #e6ece8; border-radius:9px; background:#ffffffeb; color:#33483f; font-size:10px; font-weight:700; box-shadow:0 4px 14px #163a270c; }
+    .device-chip { display:flex; align-items:center; gap:7px; padding:8px 10px; border:1px solid #dce9e1; border-radius:9px; background:#ffffffeb; color:#526b5e; font-size:9px; }
+    .device-chip i { width:7px; height:7px; border-radius:50%; background:#37a77a; }
+    .street-map { position:absolute; inset:0; width:100%; height:100%; }
+    .map-label { position:absolute; z-index:1; padding:5px 7px; border-radius:5px; background:#ffffffd9; color:#687971; font-size:9px; box-shadow:0 2px 8px #182a220e; }
+    .map-label.l1 { top:31%; left:19%; transform:rotate(-24deg); }
+    .map-label.l2 { top:62%; right:17%; transform:rotate(28deg); }
+    .map-label.l3 { bottom:17%; left:36%; transform:rotate(-7deg); }
+    .route-card { position:absolute; z-index:2; right:17px; bottom:17px; width:178px; padding:12px; border:1px solid #e2eae4; border-radius:11px; background:#ffffffef; box-shadow:0 8px 22px #18362916; }
+    .route-card strong { display:block; color:#33483f; font-size:10px; }
+    .route-card small { display:block; margin-top:4px; color:#829088; font-size:8px; }
+    .route-progress { height:4px; margin-top:11px; overflow:hidden; border-radius:9px; background:#e5ece7; }
+    .route-progress i { display:block; width:63%; height:100%; border-radius:9px; background:var(--green); }
+    .section { padding:74px 0; }
+    .section.white { border-block:1px solid var(--line); background:var(--paper); }
+    .section-head { max-width:640px; margin-bottom:30px; }
+    .kicker { color:var(--green); font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+    h2 { margin:10px 0 10px; font-size:clamp(29px,4vw,42px); letter-spacing:-.05em; line-height:1.08; }
+    .section-head p { margin:0; color:var(--muted); font-size:14px; line-height:1.7; }
+    .feature-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+    .feature { min-height:174px; padding:20px; border:1px solid var(--line); border-radius:13px; background:#fff; }
+    .feature-icon { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; background:var(--mint); color:var(--green); font-size:16px; }
+    .feature h3 { margin:15px 0 7px; font-size:14px; }
+    .feature p { margin:0; color:var(--muted); font-size:11px; line-height:1.7; }
+    .road-note { display:flex; gap:12px; align-items:flex-start; margin-top:17px; padding:14px 16px; border:1px solid #f0dfcf; border-radius:10px; background:#fffaf5; color:#776552; font-size:11px; line-height:1.6; }
+    .road-note b { color:#8b592f; }
+    .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; counter-reset:step; }
+    .step { position:relative; padding:4px 10px 4px 0; }
+    .step::before { counter-increment:step; content:"0" counter(step); display:block; margin-bottom:16px; color:#91b7a5; font:700 12px/1 "Segoe UI",sans-serif; letter-spacing:.08em; }
+    .step h3 { margin:0 0 7px; font-size:14px; }
+    .step p { margin:0; color:var(--muted); font-size:11px; line-height:1.7; }
+    .privacy-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .privacy-box { padding:21px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+    .privacy-box h3 { margin:0 0 9px; font-size:14px; }
+    .privacy-box p { margin:0; color:var(--muted); font-size:11px; line-height:1.75; }
+    .privacy-box.safe { border-color:#dcebe1; background:#f8fcf9; }
+    .link-row { display:flex; flex-wrap:wrap; gap:12px 18px; margin-top:15px; color:var(--green); font-size:11px; font-weight:700; }
+    .link-row a { text-decoration:none; }
+    .faq-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    details.faq { padding:15px 16px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+    details.faq summary { display:flex; justify-content:space-between; gap:12px; color:#31473e; font-size:12px; font-weight:700; cursor:pointer; list-style:none; }
+    details.faq summary::-webkit-details-marker { display:none; }
+    details.faq summary::after { content:"+"; color:var(--green); font-size:17px; font-weight:400; line-height:12px; }
+    details.faq[open] summary::after { content:"−"; }
+    details.faq p { margin:12px 0 0; color:var(--muted); font-size:11px; line-height:1.75; }
+    .release-panel { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:24px; border:1px solid #dce9e1; border-radius:15px; background:linear-gradient(120deg,#f5faf6,#edf6ef); }
+    .release-panel h3 { margin:0 0 7px; font-size:17px; letter-spacing:-.03em; }
+    .release-panel p { max-width:560px; margin:0; color:var(--muted); font-size:11px; line-height:1.7; }
+    footer { padding:27px 0; border-top:1px solid var(--line); color:#89958f; font-size:10px; }
+    .footer-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
+    .footer-links { display:flex; flex-wrap:wrap; gap:15px; }
+    .footer-links a { text-decoration:none; }
+    .footer-links a:hover { color:var(--green); }
+    @media (max-width:800px) { nav { gap:15px; } .hero { padding:40px 0 56px; } .hero-grid { grid-template-columns:1fr; gap:32px; } .preview { min-height:340px; } .feature-grid { grid-template-columns:1fr 1fr; } }
+    @media (max-width:560px) { .wrap { width:min(100% - 30px,1120px); } .topbar { height:67px; } nav { gap:10px; font-size:10px; } nav a:not(.nav-cta) { display:none; } .nav-cta { padding:9px 11px; } .brand-name { font-size:14px; } .brand-name small { font-size:9px; } .hero { padding-top:34px; } h1 { font-size:46px; } .hero-copy { font-size:14px; } .preview { min-height:290px; border-radius:15px; } .route-card { width:154px; right:11px; bottom:11px; } .preview-top { top:11px; left:11px; right:11px; } .section { padding:55px 0; } .feature-grid, .steps, .privacy-grid, .faq-grid { grid-template-columns:1fr; } .feature { min-height:0; } .release-panel { align-items:flex-start; flex-direction:column; padding:20px; } }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *,*::before,*::after { transition-duration:.01ms!important; animation-duration:.01ms!important; } }
+  </style>
+</head>
+<body>
+  <header class="wrap topbar">
+    <a class="brand" href="#top" aria-label="Location Lab home">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="2"/></svg></span>
+      <span class="brand-name">location<span>lab</span><small>by Aman</small></span>
+    </a>
+    <nav aria-label="Main navigation"><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a><a class="nav-cta" href="https://github.com/qbaman/location-lab">View on GitHub ↗</a></nav>
+  </header>
+
+  <main id="top">
+    <section class="wrap hero">
+      <div class="hero-grid">
+        <div>
+          <span class="tag"><i aria-hidden="true"></i> Local iOS testing studio</span>
+          <h1>Test a new place. Keep control.</h1>
+          <p class="hero-copy"><strong>Location Lab by Aman</strong> is a desktop companion for setting test locations on your own iPhone or iPad. A clear map, a trusted USB connection, and Apple's developer location service.</p>
+          <div class="actions"><a class="button primary" href="https://github.com/qbaman/location-lab#start-location-lab">Get started <span aria-hidden="true">→</span></a><a class="button secondary" href="https://github.com/qbaman/location-lab">Explore the source ↗</a></div>
+          <div class="hero-meta"><span><b>Windows</b> first validated host</span><span><b>Mac/Linux</b> launch support underway</span><span><b>GPL-3.0+</b> open source</span></div>
+        </div>
+        <div class="preview" aria-label="Decorative map illustration showing a simulated route">
+          <div class="preview-top"><span class="preview-title">LOCATION STUDIO</span><span class="device-chip"><i aria-hidden="true"></i> iPad connected</span></div>
+          <svg class="street-map" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="600" height="420" fill="#e9f0e7"/>
+            <path d="M-30 78 142 160l130 7 102-46 275 5M-30 198l164-44 148 37 121 106 218-30M-20 331l171-79 153 20 125-111 242 37M89-30l55 190-9 109 81 180M278-25l-5 195 56 102 2 170M470-40l-42 144 35 119 3 220" fill="none" stroke="#d0d8ce" stroke-width="35" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M-30 78 142 160l130 7 102-46 275 5M-30 198l164-44 148 37 121 106 218-30M-20 331l171-79 153 20 125-111 242 37M89-30l55 190-9 109 81 180M278-25l-5 195 56 102 2 170M470-40l-42 144 35 119 3 220" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M-30 198l164-44 148 37 121 106 218-30" fill="none" stroke="#147c62" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 0"/>
+            <circle cx="134" cy="154" r="10" fill="#fff" stroke="#147c62" stroke-width="4"/><circle cx="134" cy="154" r="3" fill="#147c62"/>
+            <circle cx="421" cy="296" r="10" fill="#fff" stroke="#147c62" stroke-width="4"/><circle cx="421" cy="296" r="3" fill="#147c62"/>
+            <g fill="#d5dfd3"><rect x="176" y="32" width="54" height="30" rx="4"/><rect x="334" y="45" width="68" height="30" rx="4"/><rect x="45" y="258" width="55" height="32" rx="4"/><rect x="211" y="318" width="44" height="33" rx="4"/><rect x="500" y="213" width="61" height="29" rx="4"/><rect x="368" y="347" width="51" height="36" rx="4"/></g>
+            <path d="M138 155c42 12 83 26 132 37s76 45 104 72 40 32 46 34" fill="none" stroke="#147c62" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 7"/>
+          </svg>
+          <span class="map-label l1">Riverside Walk</span><span class="map-label l2">Market Street</span><span class="map-label l3">Garden Square</span>
+          <div class="route-card"><strong>Route preview</strong><small>Walking path · 1.8 km</small><div class="route-progress"><i></i></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section white" id="features">
+      <div class="wrap">
+        <div class="section-head"><span class="kicker">A small tool with a clear job</span><h2>Your map. Your test device.</h2><p>The first build is validated on Windows, with macOS and Linux launch support underway. The browser is its control panel; the phone stays connected over USB.</p></div>
+        <div class="feature-grid">
+          <article class="feature"><span class="feature-icon" aria-hidden="true">⌖</span><h3>Set a point</h3><p>Click a place on the map or enter coordinates, then send that test location to the connected device.</p></article>
+          <article class="feature"><span class="feature-icon" aria-hidden="true">⌁</span><h3>Play a route</h3><p>Add stops and choose a movement speed. Walking and driving route playback is being improved to follow streets.</p></article>
+          <article class="feature"><span class="feature-icon" aria-hidden="true">◷</span><h3>Review recent locations</h3><p>See the last positions sent by Location Lab. The short history stays in the browser and can be cleared at any time.</p></article>
+        </div>
+        <div class="road-note"><span aria-hidden="true">↗</span><span><b>Road routing is in progress.</b> The current alpha moves in straight segments between stops. Road-aware walking and driving routes are a priority, with the routing provider and its data flow documented before use.</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="section-head"><span class="kicker">How it works</span><h2>Three steps, all on your PC.</h2><p>This is a local desktop companion, not a phone app and not a hosted spoofing service.</p></div>
+        <div class="steps">
+          <article class="step"><h3>Connect your device</h3><p>Pair and trust an iPhone or iPad over USB, then enable Developer Mode. Location Lab shows the connected device name.</p></article>
+          <article class="step"><h3>Choose a test location</h3><p>Use the map or coordinate fields to select a point, or build a multi-stop route and set its speed.</p></article>
+          <article class="step"><h3>Run and restore</h3><p>Send simulated coordinates through Apple's developer service. Clear the simulation to return to the device's real GPS.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section white" id="privacy">
+      <div class="wrap">
+        <div class="section-head"><span class="kicker">Privacy and trust</span><h2>Know where your data goes.</h2><p>The app is open source so you and your friends can inspect how the local companion works.</p></div>
+        <div class="privacy-grid">
+          <article class="privacy-box safe"><h3>Location commands stay local</h3><p>The control server binds only to <code>127.0.0.1</code>. Coordinates go from the browser to this PC, then over USB to the paired device. There is no Location Lab cloud service. Simulation history stays in this browser's local storage, up to 100 entries.</p></article>
+          <article class="privacy-box"><h3>Map tiles come from OpenStreetMap</h3><p>The map requests visible tiles from OpenStreetMap. Its tile service can see the PC's public IP address and the small map areas requested. The app does not download bulk map data or offer offline maps.</p><div class="link-row"><a href="https://operations.osmfoundation.org/policies/tiles/">Tile usage policy ↗</a><a href="https://github.com/qbaman/location-lab/blob/main/docs/map-and-privacy.md">Full privacy notes ↗</a></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap">
+        <div class="section-head"><span class="kicker">Good to know</span><h2>Frequently asked questions.</h2><p>More setup and troubleshooting notes live in the <a href="https://github.com/qbaman/location-lab/blob/main/docs/FAQ.md">full FAQ</a>.</p></div>
+        <div class="faq-grid">
+          <details class="faq"><summary>Does it change the GPS hardware?</summary><p>No. It uses Apple's developer location simulation service. It does not modify the GPS chip, carrier location, IP address, or network path.</p></details>
+          <details class="faq"><summary>Will every app accept the simulated place?</summary><p>No guarantee. Apps can detect developer simulation or use other signals. This tool is for development and testing on a device you control.</p></details>
+          <details class="faq"><summary>Does the history track real travel?</summary><p>No. It stores only locations that Location Lab sent, in the current browser profile. It does not continuously read physical GPS.</p></details>
+          <details class="faq"><summary>Why does Developer Mode need to be on?</summary><p>Apple requires it for developer services. The current USB bridge targets iOS/iPadOS 17.4 or later and needs a paired, trusted connection.</p></details>
+          <details class="faq"><summary>Does the project website control my device?</summary><p>No. GitHub Pages hosts these static project notes. The local companion must run on the Windows, Mac, or Linux computer connected to the device.</p></details>
+          <details class="faq"><summary>Can I use it without internet?</summary><p>Not yet. The map uses online OpenStreetMap tiles. Address search and offline map support are not in the current build.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section white" id="releases">
+      <div class="wrap release-panel"><div><span class="kicker">Releases</span><h3>Early build, shared in the open.</h3><p>The project is source-first today. Tagged alpha downloads will appear after the street-aware routing milestone and hands-on device validation. Until then, follow development on GitHub and run from source.</p></div><a class="button primary" href="https://github.com/qbaman/location-lab/releases">View releases ↗</a></div>
+    </section>
+  </main>
+
+  <footer><div class="wrap footer-row"><span>Location Lab by Aman · GPL-3.0-or-later</span><div class="footer-links"><a href="https://github.com/qbaman/location-lab">Source</a><a href="https://github.com/qbaman/location-lab/blob/main/docs/roadmap.md">Roadmap</a><a href="https://github.com/qbaman/location-lab/issues">Issues</a><a href="https://github.com/qbaman/location-lab/releases">Releases</a></div></div></footer>
+</body>
+</html>

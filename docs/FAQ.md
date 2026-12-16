@@ -1,0 +1,45 @@
+# Frequently asked questions
+
+## What does Location Lab actually change?
+
+It asks Apple's developer location-simulation service to report a chosen coordinate to location-aware apps while the trusted device is connected. It does not alter the GPS chip, carrier location, IP address, or network traffic.
+
+## Will every app show the simulated place?
+
+No guarantee. Apps can detect developer simulation or use other location signals. Location Lab is intended for app development and testing on a device you control.
+
+## Why do I need Developer Mode?
+
+The app connects to Apple's developer services over a paired USB connection. iOS/iPadOS requires Developer Mode for development features. The first bridge targets version 17.4 or later; earlier versions are not supported by this build.
+
+## Does the app need to stay connected to the computer?
+
+Yes. Keep the device connected, unlocked as needed, and trusted over USB while using the controls. The local server runs on the Windows PC and listens only on `127.0.0.1`.
+
+## Does route playback follow streets?
+
+Not yet. The current alpha interpolates between map stops in straight segments, so a route can cross buildings or leave a road. Road-aware walking and driving paths are a priority. The routing design is being evaluated with privacy in mind before route coordinates are sent to any third-party provider.
+
+## What is in Simulation history?
+
+It is a short, local record of coordinates that Location Lab successfully sent to the device. The browser keeps at most 100 entries in its own local storage. It is not a sensor log or a full history of where the device physically travelled. Use **Clear history** to remove it.
+
+## Are coordinates uploaded to a server?
+
+Location commands go through the browser to the PC's loopback server and then to the device over USB. Location Lab does not operate a cloud service. Visible map tiles are requested directly from OpenStreetMap, which can see the PC's public IP address and tile areas. Any future routing provider will be documented before it is enabled.
+
+## Does GitHub Pages host the app?
+
+The project site is static documentation. The control server must run on the Windows PC because it is the computer connected to the iPhone or iPad over USB.
+
+## Can I search for an address or use it offline?
+
+Not in the current build. You can click the online map or enter latitude and longitude. Address search, offline map downloads, and multi-device selection are not included.
+
+## What should I do if the device disconnects?
+
+Reconnect and unlock it, accept **Trust This Computer** if prompted, then check Developer Mode. If simulation remains active, use **Stop simulation & restore GPS** after the connection is ready. A PC shutdown or cable removal can prevent a final clear command from reaching the device.
+
+## Where can I get help or find releases?
+
+Use [GitHub Issues](https://github.com/qbaman/location-lab/issues) for bug reports and questions. Shared alpha builds will be listed on the [Releases page](https://github.com/qbaman/location-lab/releases) when ready.

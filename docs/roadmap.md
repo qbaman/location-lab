@@ -7,8 +7,12 @@
 - [x] USB device discovery and iOS 17.4+ developer tunnel
 - [x] Set and clear a simulated location
 - [x] Route playback at a selected walking or driving speed
+- [x] Show the connected device's friendly name
+- [x] Keep a bounded, browser-local simulation history
+- [ ] Road-aware route generation for walking and driving
 - [ ] Validate the complete flow on a physical iPhone or iPad
 - [ ] Improve reconnect handling using device feedback
+- [ ] Prepare a tagged alpha release with clear setup and troubleshooting notes
 
 ## Later
 

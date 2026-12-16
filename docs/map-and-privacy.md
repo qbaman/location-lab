@@ -4,7 +4,9 @@
 
 The desktop server binds to `127.0.0.1`, so it accepts connections from this PC rather than listening on the local network. The browser sends location and route commands to that local server. The server passes coordinates to Apple's developer location-simulation service through a USB-connected, trusted device. It does not send those coordinates to a Location Lab cloud service.
 
-Route points and the selected point live in the browser's memory for the current session. The HTTP server does not write them to disk or include them in routine request logs. Location Lab does not need an Apple Account password.
+Route points and the selected point live in the browser's memory for the current session. The HTTP server does not write them to disk or include coordinates in routine request logs. Location Lab does not need an Apple Account password.
+
+Simulation history is a separate browser-local list of up to 100 positions that Location Lab successfully sent to the device. It uses the browser's local storage, stays in that browser profile on this PC, and can be cleared from the interface. It records the app's simulated positions only; Location Lab does not read or keep a continuous history of the device's physical GPS location.
 
 ## Map tiles
 

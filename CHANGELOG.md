@@ -1,0 +1,11 @@
+# Changelog
+
+Project changes are recorded here. Tagged packages will be listed on [GitHub Releases](https://github.com/qbaman/location-lab/releases).
+
+## Unreleased
+
+- Display the trusted device's friendly name in the connection status.
+- Add a browser-local simulation history with a 100-position limit and a clear control.
+- Add a macOS/Linux launch script and host support notes; Windows remains the validated host.
+- Add project site, setup FAQ, privacy notes, and an explicit road-aware routing milestone.
+- Road-aware walking and driving routes are still in progress; current route segments remain straight lines.
