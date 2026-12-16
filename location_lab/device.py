@@ -27,6 +27,7 @@ class DeviceBridge:
         self._thread = threading.Thread(target=self._thread_main, name="location-device", daemon=True)
         self._loop: asyncio.AbstractEventLoop | None = None
         self._task: asyncio.Task[None] | None = None
+        self._rsd_tunnel: Any = None
         self._rsd: Any = None
         self._dvt: Any = None
         self._location: Any = None
@@ -136,8 +137,8 @@ class DeviceBridge:
                     self._set_status("connecting", "Device found", "Opening Apple’s developer location service.")
                     self._device_id = device.serial
                     try:
-                        self._rsd = PreferredRsdTunnel(serial=device.serial)
-                        await self._rsd.__aenter__()
+                        self._rsd_tunnel = PreferredRsdTunnel(serial=device.serial)
+                        self._rsd = await self._rsd_tunnel.__aenter__()
                         self._dvt = DvtProvider(self._rsd)
                         await self._dvt.__aenter__()
                         self._location = LocationSimulation(self._dvt)
@@ -204,7 +205,7 @@ class DeviceBridge:
             raise RuntimeError(_friendly_device_error(exc)) from exc
 
     async def _close_session(self) -> None:
-        for resource in (self._location, self._dvt, self._rsd):
+        for resource in (self._location, self._dvt, self._rsd_tunnel):
             if resource is not None:
                 try:
                     await resource.__aexit__(None, None, None)
@@ -212,6 +213,7 @@ class DeviceBridge:
                     pass
         self._location = None
         self._dvt = None
+        self._rsd_tunnel = None
         self._rsd = None
 
     async def _shutdown(self) -> None:
