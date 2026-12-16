@@ -143,9 +143,10 @@ class DeviceBridge:
                         await self._dvt.__aenter__()
                         self._location = LocationSimulation(self._dvt)
                         await self._location.__aenter__()
+                        device_name = self._device_name()
                         self._set_status(
                             "ready",
-                            "iPhone or iPad ready",
+                            f"{device_name} ready",
                             f"Developer location service connected ({self._rsd.product_version}).",
                             True,
                         )
@@ -164,9 +165,10 @@ class DeviceBridge:
                         )
                         self._last_error_at = time.monotonic()
                 elif self._location is not None:
+                    device_name = self._device_name()
                     self._set_status(
                         "ready",
-                        "iPhone or iPad ready",
+                        f"{device_name} ready",
                         f"Developer location service connected ({self._rsd.product_version}).",
                         True,
                     )
@@ -181,6 +183,13 @@ class DeviceBridge:
                 )
             await asyncio.sleep(4 if time.monotonic() - self._last_error_at > 4 else 8)
         await self._close_session()
+
+    def _device_name(self) -> str:
+        values = getattr(self._rsd, "all_values", {}) or {}
+        name = values.get("DeviceName")
+        if isinstance(name, str) and name.strip():
+            return name.strip()
+        return "iPhone or iPad"
 
     async def _set_location(self, latitude: float, longitude: float) -> None:
         if self._location is None:
@@ -242,3 +251,4 @@ def _diagnostic_message(error: Exception, device_id: str) -> str:
     message = re.sub(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{16}\b|\b[0-9a-f]{40}\b", "[device-id]", message)
     message = re.sub(r"(?i)C:\\Users\\[^\\\s]+", "[user-path]", message)
     return message[:320] or "No additional details."
+

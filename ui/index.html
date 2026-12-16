@@ -13,7 +13,7 @@
     <header class="topbar">
       <a class="brand" href="/" aria-label="Location Lab home">
         <span class="brand-mark" aria-hidden="true"><span></span></span>
-        <span class="brand-name">location<span>lab</span></span>
+        <span class="brand-name">location<span>lab</span><small>by Aman</small></span>
       </a>
       <div class="topbar-center">
         <span class="eyebrow">LOCAL DEVICE STUDIO</span>
@@ -106,6 +106,12 @@
         </section>
 
         <div class="panel-spacer"></div>
+        <details class="history-card" id="historyPanel">
+          <summary><span>Simulation history</span><small id="historyCount">0 saved</small></summary>
+          <div class="history-list" id="historyList" aria-live="polite"></div>
+          <p class="history-note">Saved in this browser only. This records locations sent by Location Lab, not the device’s full GPS history.</p>
+          <button class="text-button history-clear" id="clearHistoryButton" type="button" disabled>Clear history</button>
+        </details>
         <div class="privacy-card"><div class="privacy-icon" aria-hidden="true">⌂</div><div><strong>Local by design</strong><p>Device commands stay on this computer and USB connection. Only map tile requests go to OpenStreetMap.</p></div></div>
         <div class="device-footnote"><span class="tiny-shield" aria-hidden="true">◇</span><span>Use your own test device. Location simulation stops when you clear it or close this app.</span></div>
       </aside>
@@ -114,3 +120,4 @@
   </div>
 </body>
 </html>
+

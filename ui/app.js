@@ -11,8 +11,11 @@
     'pointControls', 'routeControls', 'routeCount', 'routeHint', 'undoStopButton', 'speedInput',
     'speedValue', 'routeDistance', 'routeDuration', 'startRouteButton', 'routeButtonText',
     'clearRouteButton', 'clearRouteSimulationButton', 'zoomIn', 'zoomOut', 'recenterButton', 'toast',
-    'mapSubheading'
+    'mapSubheading', 'historyList', 'historyCount', 'clearHistoryButton'
   ].map((id) => [id, document.getElementById(id)]));
+
+  const HISTORY_KEY = 'location-lab-simulation-history-v1';
+  const HISTORY_LIMIT = 100;
 
   const state = {
     center: { ...DEFAULT_VIEW },
@@ -27,7 +30,8 @@
     routeRunning: false,
     routeCancelled: false,
     tileGeneration: 0,
-    toastTimer: null
+    toastTimer: null,
+    history: readHistory()
   };
 
   function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
@@ -187,7 +191,7 @@
     }
   }
 
-  async function sendLocation(point) {
+  async function sendLocation(point, source = 'Single point', forceHistory = true) {
     const response = await fetch('/api/location', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -195,7 +199,74 @@
     });
     const data = await response.json();
     if (!response.ok || !data.ok) throw new Error(data.error || 'The location could not be sent.');
+    recordHistory(point, source, forceHistory);
     await refreshDevice();
+  }
+
+  function readHistory() {
+    try {
+      const entries = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      if (!Array.isArray(entries)) return [];
+      return entries.filter((entry) => Number.isFinite(entry.latitude)
+        && Number.isFinite(entry.longitude) && Number.isFinite(entry.timestamp)
+        && typeof entry.source === 'string').slice(0, HISTORY_LIMIT);
+    } catch {
+      return [];
+    }
+  }
+
+  function recordHistory(point, source, force = false) {
+    const last = state.history[0];
+    const timestamp = Date.now();
+    if (!force && last && last.source === source
+      && timestamp - last.timestamp < 15000
+      && distanceBetween(last, point) < 50) return;
+
+    state.history.unshift({
+      latitude: point.latitude,
+      longitude: point.longitude,
+      timestamp,
+      source
+    });
+    state.history = state.history.slice(0, HISTORY_LIMIT);
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch { /* Keep the current session history visible. */ }
+    renderHistory();
+  }
+
+  function renderHistory() {
+    elements.historyCount.textContent = `${state.history.length} saved`;
+    elements.clearHistoryButton.disabled = state.history.length === 0;
+    elements.historyList.replaceChildren();
+    if (!state.history.length) {
+      const empty = document.createElement('p');
+      empty.className = 'history-empty';
+      empty.textContent = 'Locations you simulate will appear here.';
+      elements.historyList.append(empty);
+      return;
+    }
+
+    state.history.forEach((entry) => {
+      const row = document.createElement('div');
+      row.className = 'history-item';
+      const copy = document.createElement('div');
+      copy.className = 'history-item-copy';
+      const heading = document.createElement('strong');
+      heading.textContent = entry.source;
+      const coordinates = document.createElement('small');
+      coordinates.textContent = `${entry.latitude.toFixed(5)}°, ${entry.longitude.toFixed(5)}°`;
+      const time = document.createElement('time');
+      time.dateTime = new Date(entry.timestamp).toISOString();
+      time.textContent = new Date(entry.timestamp).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+      copy.append(heading, coordinates);
+      row.append(copy, time);
+      elements.historyList.append(row);
+    });
+  }
+
+  function clearHistory() {
+    state.history = [];
+    try { localStorage.removeItem(HISTORY_KEY); } catch { /* The in-memory history is still cleared. */ }
+    renderHistory();
   }
 
   async function clearSimulation() {
@@ -221,7 +292,7 @@
     if (!state.point) return;
     elements.setLocationButton.disabled = true;
     try {
-      await sendLocation(state.point);
+      await sendLocation(state.point, 'Single point', true);
       showToast('Device location updated. Clear the simulation to restore GPS.');
     } catch (error) {
       showToast(error.message, true);
@@ -344,7 +415,7 @@
     const metersPerSecond = state.speed * 1000 / 3600;
     try {
       state.routePosition = points[0];
-      await sendLocation(points[0]);
+      await sendLocation(points[0], 'Route', true);
       for (let segment = 1; segment < points.length && !state.routeCancelled; segment += 1) {
         const from = points[segment - 1];
         const to = points[segment];
@@ -352,7 +423,7 @@
         const start = performance.now();
         if (duration < 150) {
           state.routePosition = to;
-          await sendLocation(to);
+          await sendLocation(to, 'Route', false);
           renderSummary();
           drawOverlays();
           continue;
@@ -361,7 +432,7 @@
           await sleep(Math.min(1000, Math.max(100, duration - (performance.now() - start))));
           const progress = clamp((performance.now() - start) / duration, 0, 1);
           state.routePosition = interpolate(from, to, progress);
-          await sendLocation(state.routePosition);
+          await sendLocation(state.routePosition, 'Route', false);
           renderSummary();
           drawOverlays();
           if (progress >= 1) break;
@@ -369,6 +440,7 @@
       }
       if (!state.routeCancelled) {
         state.routePosition = points[points.length - 1];
+        recordHistory(state.routePosition, 'Route', true);
         showToast('Route complete. The simulated location remains at the final stop.');
       }
     } catch (error) {
@@ -465,6 +537,7 @@
   elements.clearLocationButton.addEventListener('click', stopAndRestore);
   elements.clearRouteSimulationButton.addEventListener('click', stopAndRestore);
   elements.startRouteButton.addEventListener('click', playRoute);
+  elements.clearHistoryButton.addEventListener('click', clearHistory);
 
   elements.latitudeInput.addEventListener('input', updateManualPoint);
   elements.longitudeInput.addEventListener('input', updateManualPoint);
@@ -505,8 +578,10 @@
   const resizeObserver = new ResizeObserver(() => renderMap());
   resizeObserver.observe(elements.mapViewport);
   updateSpeed();
+  renderHistory();
   renderSummary();
   renderMap();
   refreshDevice();
   setInterval(refreshDevice, 2500);
 })();
+
