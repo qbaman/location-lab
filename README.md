@@ -1,59 +1,72 @@
-# Location Lab
+# Location Lab by Aman
 
-A local-first Windows companion for simulated iPhone and iPad location during app development and testing.
+**A local-first desktop companion for iPhone and iPad location simulation during app development.**
 
-Location Lab runs on your PC and opens its control interface in your browser. It connects to one trusted, USB-connected iPhone or iPad through Apple's developer services. The app uses the device's developer location simulation service; it does not rewrite the phone's GPS hardware, carrier location, or network location.
+Location Lab gives you a map and simple controls on the computer connected to your device. The first build targets Windows; macOS and Linux launch support is being prepared. Connect one trusted iPhone or iPad over USB, then use Apple's developer location service to set a test point or play back a route. It does not rewrite GPS hardware, carrier location, or network location.
 
-## Current status
+[Project site](https://qbaman.github.io/location-lab/) · [FAQ](docs/FAQ.md) · [Roadmap](docs/roadmap.md) · [Releases](https://github.com/qbaman/location-lab/releases) · [Report an issue](https://github.com/qbaman/location-lab/issues)
 
-The first build includes a local map, manual coordinate entry, route drawing, speed selection, route playback, USB device discovery, and set/clear location controls. Live operation still needs validation against a physical iPhone or iPad; device and iOS behavior can vary.
+## Project status
+
+This is an early, source-first project. The current build has a local map, coordinate entry, USB device discovery, set and clear controls, and route playback. Route playback currently moves in straight segments between selected stops. Walking and driving routes that follow streets are a planned improvement. Operation still needs validation across physical devices and iOS/iPadOS versions.
 
 ## What you need
 
-- Windows 10 or 11, 64-bit
+- Windows 10 or 11, macOS, or Linux (Windows is the initial validated host; see [platform support](docs/platform-support.md))
 - Python 3.12 (`python` or the `py` launcher)
-- Git, to clone the project
-- Apple's iTunes for Windows installer, which provides the Apple Mobile Device Service used for USB connections ([Apple download](https://www.apple.com/itunes/download/win64))
-- An iPhone or iPad on iOS/iPadOS 17.4 or later
-- A USB data cable, device pairing, and Developer Mode enabled
+- Git
+- Windows: Apple's [iTunes for Windows installer](https://www.apple.com/itunes/download/win64) or Apple Devices app, which provides USB device support
+- Linux: `usbmuxd` and permission to access the USB device
+- macOS: USB device pairing and trust
+- iPhone or iPad on iOS/iPadOS 17.4 or later, a USB data cable, device pairing, and Developer Mode enabled
 
-The USB bridge uses [`pymobiledevice3`](https://github.com/doronz88/pymobiledevice3), an open-source Python library pinned to version 11.77.4. It is installed into this project's private `.venv` folder from PyPI. Its source and license are public. The project itself is GPL-3.0-or-later.
+The USB bridge uses [`pymobiledevice3`](https://github.com/doronz88/pymobiledevice3) 11.77.4, installed into this project's private `.venv` from PyPI. Its source and license are public. Location Lab is licensed under GPL-3.0-or-later.
 
-## Start the app
+## Start Location Lab
 
-Clone this repository, open PowerShell in the project folder, and run:
+Clone the repository. On Windows, open PowerShell in the project folder and run:
 
 ```powershell
 .\run.ps1
 ```
 
-The first run creates a local virtual environment and installs the exact package versions in [requirements-lock.txt](requirements-lock.txt). Location Lab then opens at `http://127.0.0.1:8765`. Keep the PowerShell window open while using the app; press Ctrl+C there to stop it. The lock file makes repeat installs use the same dependency versions.
+On macOS or Linux, open a terminal in the project folder and run:
 
-If the device is not detected, confirm that iTunes installed Apple's device support service, reconnect and unlock the iPad, then accept **Trust This Computer**. In Settings, open **Privacy & Security → Developer Mode**, turn it on, restart, and confirm **Enable** after the restart. Apple says Developer Mode reduces some device security protections, so enable it only on a device you control and use for development.
+```sh
+bash ./run.sh
+```
 
-## Use the map
+Each launcher creates a local virtual environment and installs the pinned packages listed in [requirements-lock.txt](requirements-lock.txt). The app opens at `http://127.0.0.1:8765`. Keep its terminal window open while using Location Lab; press Ctrl+C there to stop it.
 
-- Drag to pan, use the mouse wheel or +/- buttons to zoom, then click the map to select a point.
-- Or enter latitude and longitude directly and choose **Set device location**.
-- Choose **Route**, click the map to add stops, select a speed, then play the route. Segments move in straight lines between the stops at the selected speed.
-- Choose **Stop simulation & restore GPS** to clear the simulated location and return to the device's real GPS.
+Unlock and pair your device, then enable **Settings → Privacy & Security → Developer Mode**. The device may restart and ask you to confirm **Enable**. Reconnect it and accept **Trust This Computer** if asked. Apple notes that Developer Mode reduces some device security protections; use a device you control for development.
 
-The route is a sequence of simulated positions, not a road-following navigation route. Address search, offline maps, and multi-device selection are not included in this first build.
+## Use the app
 
-## Local data and maps
+- Pan and zoom the map, then click a place to choose a single test location; coordinates can also be typed in directly.
+- Use **Set device location** to start simulation and **Stop simulation & restore GPS** to clear it.
+- Choose **Route** and click the map to add stops. Set a movement speed and play the route.
+- Open **Simulation history** to review recent locations sent by Location Lab. It is stored in the current browser only and can be cleared in the interface.
 
-The HTTP server binds only to `127.0.0.1`. Device commands and selected coordinates are handled on the PC and connected device; the server does not store or log coordinates. Map tiles come from OpenStreetMap, so the map provider can see the PC's public IP address and which map tiles are viewed. See [map and privacy details](docs/map-and-privacy.md).
+The route is a sequence of simulated positions, not navigation guidance. Until road-aware routing is added, segments are straight lines. Address search, offline maps, wireless control, and multi-device selection are not included.
 
-Map tile use requires an internet connection. Map data attribution is shown in the interface. The tile layer requests only tiles for the visible map; it does not prefetch or save maps for offline use.
+## Privacy and map data
+
+The companion server listens only on `127.0.0.1`. Location commands go from the browser to that local server and then over USB to the device; there is no Location Lab cloud service. Simulation history is held in this browser's local storage and contains only locations sent through the app. Location Lab does not continuously read real GPS history.
+
+The map loads visible OpenStreetMap tiles in the browser. OpenStreetMap can see the PC's public IP address and the map tile areas requested. See [map and privacy details](docs/map-and-privacy.md) for more.
 
 ## Limitations
 
-- The first device target is iOS/iPadOS 17.4 or later. Earlier versions need a different developer-service path and are not supported by the first build.
-- Device Mode and Trust must be enabled. The device must remain connected to the PC while the app controls it.
-- This development interface is not a promise that every app will honor simulated location. Some apps can detect developer simulation or use other location signals.
-- If the device disconnects or the PC loses power, the app cannot send a final clear command. Reconnect and use **Stop simulation & restore GPS** if simulation remains active.
-- Do not use simulated location to mislead emergency services or bypass another service's rules.
+- The initial device bridge targets iOS/iPadOS 17.4 or later. The device must remain connected over USB with Developer Mode and pairing enabled. See [host platform support](docs/platform-support.md) for OS-specific setup and validation status.
+- Apps may detect developer simulation or use independent location signals, so a simulated position is not guaranteed to affect every app.
+- A normal app exit attempts to clear simulation. If the device disconnects or the PC loses power, reconnect and use the restore control if needed.
+- Simulated location is for development and testing. Do not use it to mislead emergency services or bypass another service's rules.
 
-## License and acknowledgements
+## Contributing and releases
 
-Location Lab is licensed under GPL-3.0-or-later. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Map data © OpenStreetMap contributors.
+Read the [FAQ](docs/FAQ.md), [roadmap](docs/roadmap.md), and [license](LICENSE). Bug reports and focused contributions are welcome through [GitHub Issues](https://github.com/qbaman/location-lab/issues) and pull requests. Tagged builds will appear on the [Releases page](https://github.com/qbaman/location-lab/releases) once an alpha build is ready to share.
+
+## Credits
+
+Made by **Aman**. Location Lab is licensed under [GPL-3.0-or-later](LICENSE). See [NOTICE](NOTICE) for third-party notices. Map data © OpenStreetMap contributors.
+
