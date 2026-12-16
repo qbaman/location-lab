@@ -37,6 +37,9 @@ class RequestHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urlsplit(self.path)
         if parsed.path == "/api/status":
+            if not self._check_local_request():
+                self._json_response(403, {"ok": False, "error": "Open Location Lab on this computer."})
+                return
             self._json_response(200, {"ok": True, "device": self.server.bridge.snapshot()})
             return
         if parsed.path.startswith("/api/"):
@@ -155,7 +158,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             "Content-Security-Policy",
             "default-src 'self'; "
             "img-src 'self' https://tile.openstreetmap.org data:; "
-            "style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; "
+            "style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://photon.komoot.io; "
             "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
         )
 

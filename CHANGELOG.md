@@ -8,4 +8,5 @@ Project changes are recorded here. Tagged packages will be listed on [GitHub Rel
 - Add a browser-local simulation history with a 100-position limit and a clear control.
 - Add a macOS/Linux launch script and host support notes; Windows remains the validated host.
 - Add project site, setup FAQ, privacy notes, and an explicit road-aware routing milestone.
-- Road-aware walking and driving routes are still in progress; current route segments remain straight lines.
+- Search for places and addresses with Photon. Select a match to center the map.
+- Road-following for walks and drives is planned for a future version.

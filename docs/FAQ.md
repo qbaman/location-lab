@@ -18,7 +18,7 @@ Yes. Keep the device connected, unlocked as needed, and trusted over USB while u
 
 ## Does route playback follow streets?
 
-Not yet. The current alpha interpolates between map stops in straight segments, so a route can cross buildings or leave a road. Road-aware walking and driving paths are a priority. The routing design is being evaluated with privacy in mind before route coordinates are sent to any third-party provider.
+Route playback moves in straight segments between stops, so a route can cross buildings. Walking and driving along roads are planned for a future version.
 
 ## What is in Simulation history?
 
@@ -34,7 +34,7 @@ The project site is static documentation. The control server must run on the Win
 
 ## Can I search for an address or use it offline?
 
-Not in the current build. You can click the online map or enter latitude and longitude. Address search, offline map downloads, and multi-device selection are not included.
+Enter a place or address above the map, press **Search**, and choose a result. Submitting the search sends the text to Photon by komoot. Search and map tiles need an internet connection.
 
 ## What should I do if the device disconnects?
 

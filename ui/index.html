@@ -43,6 +43,16 @@
           </div>
         </div>
 
+        <form class="place-search" id="placeSearch" role="search" aria-label="Find a place on the map">
+          <div class="search-row">
+            <input id="placeQuery" type="search" aria-label="Place or address" aria-describedby="searchHint" placeholder="Search for a place or address" maxlength="200" autocomplete="off" required>
+            <button type="submit">Search</button>
+          </div>
+          <small id="searchHint">Search sends your text to Photon by komoot.</small>
+          <div class="search-feedback" id="searchFeedback" role="status"></div>
+          <ul class="search-results" id="searchResults" aria-label="Matching places"></ul>
+        </form>
+
         <div class="map-viewport" id="mapViewport" role="application" aria-label="Interactive map. Drag to pan, use the wheel to zoom, or click to select a location.">
           <div class="tile-layer" id="tileLayer" aria-hidden="true"></div>
           <svg class="route-layer" id="routeLayer" aria-hidden="true"><polyline id="routeLine" points=""></polyline></svg>
@@ -115,7 +125,7 @@
           <p class="history-note">Saved in this browser only. This records locations sent by Location Lab, not the device’s full GPS history.</p>
           <button class="text-button history-clear" id="clearHistoryButton" type="button" disabled>Clear history</button>
         </details>
-        <div class="privacy-card"><div class="privacy-icon" aria-hidden="true">⌂</div><div><strong>Local by design</strong><p>Device commands stay on this computer and USB connection. Only map tile requests go to OpenStreetMap.</p></div></div>
+        <div class="privacy-card"><div class="privacy-icon" aria-hidden="true">⌂</div><div><strong>Local by design</strong><p>Device commands stay on this computer and USB connection. OpenStreetMap supplies map tiles. Photon receives searches you submit.</p></div></div>
         <div class="device-footnote"><span class="tiny-shield" aria-hidden="true">◇</span><span>Use your own test device. Location simulation stops when you clear it or close this app.</span></div>
       </aside>
     </main>

@@ -10,7 +10,9 @@ Simulation history is a separate browser-local list of up to 100 positions that 
 
 ## Map tiles
 
-The map draws OpenStreetMap raster tiles directly in the browser from `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. The map provider sees requests for the visible map tiles, along with the PC's public IP address and the normal browser referrer. A tile's zoom and tile coordinates describe the small map area being viewed. Location Lab has no address search, bulk tile download, or offline map feature.
+The map draws OpenStreetMap raster tiles directly in the browser from `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. The map provider sees requests for the visible map tiles, along with the PC's public IP address and the normal browser referrer. A tile's zoom and tile coordinates describe the small map area being viewed.
+
+Submitting a place search sends the text you entered to [Photon by komoot](https://photon.komoot.io/) and reveals your public IP address to that service. Typing alone keeps the text in the browser. Photon uses OpenStreetMap data and may throttle heavy use.
 
 The map needs an internet connection. The browser handles normal HTTP caching for tiles. Attribution and a map-issue link remain visible on the map. Follow the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/); the service is best-effort and can change its policy or access conditions.
 

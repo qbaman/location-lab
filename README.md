@@ -42,18 +42,18 @@ Unlock and pair your device, then enable **Settings → Privacy & Security → D
 
 ## Use the app
 
-- Pan and zoom the map, then click a place to choose a single test location; coordinates can also be typed in directly.
+- Search for a place or address and select a match, click the map, or enter coordinates. In Single point mode, a search result becomes the destination.
 - Use **Set device location** to start simulation and **Stop simulation & restore GPS** to clear it.
 - Choose **Route** and click the map to add stops. Set a movement speed and play the route.
 - Open **Simulation history** to review recent locations sent by Location Lab. It is stored in the current browser only and can be cleared in the interface.
 
-The route is a sequence of simulated positions, not navigation guidance. Until road-aware routing is added, segments are straight lines. Address search, offline maps, wireless control, and multi-device selection are not included.
+Route playback moves in straight lines between stops. Road-following is planned for a future version.
 
 ## Privacy and map data
 
 The companion server listens only on `127.0.0.1`. Location commands go from the browser to that local server and then over USB to the device; there is no Location Lab cloud service. Simulation history is held in this browser's local storage and contains only locations sent through the app. Location Lab does not continuously read real GPS history.
 
-The map loads visible OpenStreetMap tiles in the browser. OpenStreetMap can see the PC's public IP address and the map tile areas requested. See [map and privacy details](docs/map-and-privacy.md) for more.
+The browser loads visible tiles from OpenStreetMap. Pressing **Search** sends your text to Photon by komoot. Each service sees your public IP address. See [map and privacy details](docs/map-and-privacy.md).
 
 ## Limitations
 
