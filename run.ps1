@@ -2,6 +2,7 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $VenvRoot = Join-Path $ProjectRoot ".venv"
 $VenvPython = Join-Path $VenvRoot "Scripts\python.exe"
+$DependencyLock = Join-Path $ProjectRoot "requirements-lock.txt"
 
 Set-Location -LiteralPath $ProjectRoot
 
@@ -38,9 +39,9 @@ if (-not (Test-Path -LiteralPath $VenvPython)) {
     }
 }
 
-& $VenvPython -m pip install -e $ProjectRoot
+& $VenvPython -m pip install -r $DependencyLock
 if ($LASTEXITCODE -ne 0) {
-    throw "Dependency installation failed. Check your internet connection and try again."
+    throw "Locked dependency installation failed. Check your internet connection and try again."
 }
 
 & $VenvPython -m location_lab.server

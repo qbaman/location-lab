@@ -24,10 +24,10 @@ The USB bridge uses [`pymobiledevice3`](https://github.com/doronz88/pymobiledevi
 Clone this repository, open PowerShell in the project folder, and run:
 
 ```powershell
-\.\run.ps1
+.\run.ps1
 ```
 
-The first run creates a local virtual environment and installs the pinned device bridge dependency. Location Lab then opens at `http://127.0.0.1:8765`. Keep the PowerShell window open while using the app; press Ctrl+C there to stop it.
+The first run creates a local virtual environment and installs the exact package versions in [requirements-lock.txt](requirements-lock.txt). Location Lab then opens at `http://127.0.0.1:8765`. Keep the PowerShell window open while using the app; press Ctrl+C there to stop it. The lock file makes repeat installs use the same dependency versions.
 
 If the device is not detected, confirm that iTunes installed Apple's device support service, reconnect and unlock the iPad, then accept **Trust This Computer**. In Settings, open **Privacy & Security → Developer Mode**, turn it on, restart, and confirm **Enable** after the restart. Apple says Developer Mode reduces some device security protections, so enable it only on a device you control and use for development.
 
