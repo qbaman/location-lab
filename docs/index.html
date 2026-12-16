@@ -146,7 +146,7 @@
           <article class="feature"><span class="feature-icon" aria-hidden="true">⌁</span><h3>Play a route</h3><p>Add stops and choose a movement speed. Walking and driving route playback is being improved to follow streets.</p></article>
           <article class="feature"><span class="feature-icon" aria-hidden="true">◷</span><h3>Review recent locations</h3><p>See the last positions sent by Location Lab. The short history stays in the browser and can be cleared at any time.</p></article>
         </div>
-        <div class="road-note"><span aria-hidden="true">↗</span><span><b>Road routing is in progress.</b> The current alpha moves in straight segments between stops. Road-aware walking and driving routes are a priority, with the routing provider and its data flow documented before use.</span></div>
+        <div class="road-note"><span aria-hidden="true">↗</span><span><b>Route playback</b> moves in straight segments between stops. Following roads and footpaths is planned for a future version.</span></div>
       </div>
     </section>
 
@@ -180,13 +180,13 @@
           <details class="faq"><summary>Does the history track real travel?</summary><p>No. It stores only locations that Location Lab sent, in the current browser profile. It does not continuously read physical GPS.</p></details>
           <details class="faq"><summary>Why does Developer Mode need to be on?</summary><p>Apple requires it for developer services. The current USB bridge targets iOS/iPadOS 17.4 or later and needs a paired, trusted connection.</p></details>
           <details class="faq"><summary>Does the project website control my device?</summary><p>No. GitHub Pages hosts these static project notes. The local companion must run on the Windows, Mac, or Linux computer connected to the device.</p></details>
-          <details class="faq"><summary>Can I use it without internet?</summary><p>Not yet. The map uses online OpenStreetMap tiles. Address search and offline map support are not in the current build.</p></details>
+          <details class="faq"><summary>Does search need internet access?</summary><p>Yes. Pressing Search sends your place or address to Photon by komoot. Selecting a result loads map tiles from OpenStreetMap.</p></details>
         </div>
       </div>
     </section>
 
     <section class="section white" id="releases">
-      <div class="wrap release-panel"><div><span class="kicker">Releases</span><h3>Early build, shared in the open.</h3><p>The project is source-first today. Tagged alpha downloads will appear after the street-aware routing milestone and hands-on device validation. Until then, follow development on GitHub and run from source.</p></div><a class="button primary" href="https://github.com/qbaman/location-lab/releases">View releases ↗</a></div>
+      <div class="wrap release-panel"><div><span class="kicker">Releases</span><h3>Early build, shared in the open.</h3><p>Run the current version from source. Tagged builds and release notes will appear on GitHub.</p></div><a class="button primary" href="https://github.com/qbaman/location-lab/releases">View releases ↗</a></div>
     </section>
   </main>
 

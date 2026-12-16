@@ -11,7 +11,8 @@
     'pointControls', 'routeControls', 'routeCount', 'routeHint', 'undoStopButton', 'speedInput',
     'speedValue', 'routeDistance', 'routeDuration', 'startRouteButton', 'routeButtonText',
     'clearRouteButton', 'clearRouteSimulationButton', 'zoomIn', 'zoomOut', 'recenterButton', 'toast',
-    'mapSubheading', 'historyList', 'historyCount', 'clearHistoryButton'
+    'mapSubheading', 'historyList', 'historyCount', 'clearHistoryButton',
+    'placeSearch', 'placeQuery', 'searchFeedback', 'searchResults'
   ].map((id) => [id, document.getElementById(id)]));
 
   const HISTORY_KEY = 'location-lab-simulation-history-v1';
@@ -149,6 +150,80 @@
     if (!point) return 'No location selected';
     return `${point.latitude.toFixed(5)}°, ${point.longitude.toFixed(5)}°`;
   }
+
+  let activeSearch = null;
+
+  function resetSearch() {
+    if (activeSearch) activeSearch.abort();
+    activeSearch = null;
+    elements.searchFeedback.textContent = '';
+    elements.searchResults.replaceChildren();
+  }
+
+  function addSearchResult(feature) {
+    const coords = feature?.geometry?.coordinates;
+    if (feature?.geometry?.type !== 'Point' || !Array.isArray(coords)) return;
+    const [longitude, latitude] = coords;
+    if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+        !Number.isFinite(longitude) || Math.abs(longitude) > 180) return;
+    const place = feature.properties || {};
+    const street = [place.housenumber, place.street].filter(Boolean).join(' ');
+    const label = [...new Set([place.name, street, place.city, place.district, place.state,
+      place.postcode, place.country].filter(Boolean))].join(', ');
+    if (!label) return;
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', () => {
+      resetSearch();
+      elements.placeQuery.value = label;
+      const point = { latitude, longitude };
+      state.center = point;
+      const zoomByType = { country: 5, state: 8, county: 10, city: 12, district: 14 };
+      state.zoom = zoomByType[place.type] || 16;
+      if (state.mode === 'point') setPoint(point);
+      renderMap();
+      elements.searchFeedback.textContent = state.mode === 'point' ? 'Destination selected.' : 'Map centered on the result.';
+      elements.placeQuery.focus();
+    });
+    item.append(button);
+    elements.searchResults.append(item);
+  }
+
+  elements.placeQuery.addEventListener('input', resetSearch);
+  elements.placeSearch.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      resetSearch();
+      elements.placeQuery.focus();
+    }
+  });
+  elements.placeSearch.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const query = elements.placeQuery.value.trim();
+    resetSearch();
+    if (!query) return;
+    const request = new AbortController();
+    activeSearch = request;
+    const timeout = setTimeout(() => request.abort(), 8000);
+    elements.searchFeedback.textContent = 'Searching…';
+    try {
+      const url = new URL('https://photon.komoot.io/api/');
+      url.search = new URLSearchParams({ q: query, limit: '5' }).toString();
+      const response = await fetch(url, { signal: request.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!response.ok) throw new Error('Search unavailable');
+      const data = await response.json();
+      if (activeSearch !== request) return;
+      data.features.forEach(addSearchResult);
+      elements.searchFeedback.textContent = elements.searchResults.childElementCount
+        ? 'Choose a result to show it on the map.' : 'No matches. Try adding a town or postcode.';
+    } catch {
+      if (activeSearch === request) elements.searchFeedback.textContent = 'Search is unavailable. Try again in a moment.';
+    } finally {
+      clearTimeout(timeout);
+      if (activeSearch === request) activeSearch = null;
+    }
+  });
 
   function renderSummary() {
     const readout = state.mode === 'route'
