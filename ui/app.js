@@ -76,7 +76,7 @@
     const lastY = Math.floor((top + bounds.height) / TILE_SIZE);
     const tileCount = 2 ** state.zoom;
     let pending = 0;
-    let failed = 0;
+    let loaded = 0;
     elements.tileLayer.replaceChildren();
     elements.mapError.hidden = true;
     elements.mapLoading.hidden = false;
@@ -95,11 +95,11 @@
         pending += 1;
         const finishTile = (isFailure) => {
           if (generation !== state.tileGeneration) return;
-          if (isFailure) failed += 1;
+          if (!isFailure) loaded += 1;
           pending -= 1;
           if (pending === 0) {
             elements.mapLoading.hidden = true;
-            elements.mapError.hidden = failed > 0 && failed === tileCountForView(firstX, lastX, firstY, lastY, tileCount);
+            elements.mapError.hidden = loaded > 0;
           }
         };
         image.onload = () => finishTile(false);
@@ -110,12 +110,6 @@
     }
     if (!pending) elements.mapLoading.hidden = true;
     drawOverlays();
-  }
-
-  function tileCountForView(firstX, lastX, firstY, lastY, tileCount) {
-    let total = 0;
-    for (let y = firstY; y <= lastY; y += 1) if (y >= 0 && y < tileCount) total += lastX - firstX + 1;
-    return total;
   }
 
   function drawOverlays() {
