@@ -1,0 +1,518 @@
+(() => {
+  'use strict';
+
+  const TILE_SIZE = 256;
+  const MAX_LATITUDE = 85.05112878;
+  const DEFAULT_VIEW = { latitude: 51.5074, longitude: -0.1278, zoom: 5 };
+  const elements = Object.fromEntries([
+    'deviceStatus', 'deviceLabel', 'deviceDetail', 'mapViewport', 'tileLayer', 'routeLayer', 'routeLine',
+    'mapMarker', 'mapLoading', 'mapError', 'mapInstructions', 'readoutText', 'latitudeInput',
+    'longitudeInput', 'setLocationButton', 'clearLocationButton', 'pointMode', 'routeMode',
+    'pointControls', 'routeControls', 'routeCount', 'routeHint', 'undoStopButton', 'speedInput',
+    'speedValue', 'routeDistance', 'routeDuration', 'startRouteButton', 'routeButtonText',
+    'clearRouteButton', 'clearRouteSimulationButton', 'zoomIn', 'zoomOut', 'recenterButton', 'toast',
+    'mapSubheading'
+  ].map((id) => [id, document.getElementById(id)]));
+
+  const state = {
+    center: { ...DEFAULT_VIEW },
+    zoom: DEFAULT_VIEW.zoom,
+    mode: 'point',
+    point: null,
+    route: [],
+    routePosition: null,
+    speed: 5,
+    device: { connected: false, simulation_active: false },
+    dragging: null,
+    routeRunning: false,
+    routeCancelled: false,
+    tileGeneration: 0,
+    toastTimer: null
+  };
+
+  function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+
+  function toWorld(latitude, longitude, zoom) {
+    const scale = TILE_SIZE * (2 ** zoom);
+    const lat = clamp(latitude, -MAX_LATITUDE, MAX_LATITUDE) * Math.PI / 180;
+    return {
+      x: ((longitude + 180) / 360) * scale,
+      y: (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * scale
+    };
+  }
+
+  function fromWorld(x, y, zoom) {
+    const scale = TILE_SIZE * (2 ** zoom);
+    const wrappedX = ((x % scale) + scale) % scale;
+    const latitude = Math.atan(Math.sinh(Math.PI * (1 - 2 * y / scale))) * 180 / Math.PI;
+    return { latitude, longitude: wrappedX / scale * 360 - 180 };
+  }
+
+  function mapPosition(point) {
+    if (!point) return null;
+    const bounds = elements.mapViewport.getBoundingClientRect();
+    const centerWorld = toWorld(state.center.latitude, state.center.longitude, state.zoom);
+    const world = TILE_SIZE * (2 ** state.zoom);
+    const pointWorld = toWorld(point.latitude, point.longitude, state.zoom);
+    let x = pointWorld.x;
+    if (x - centerWorld.x > world / 2) x -= world;
+    if (centerWorld.x - x > world / 2) x += world;
+    return {
+      x: x - centerWorld.x + bounds.width / 2,
+      y: pointWorld.y - centerWorld.y + bounds.height / 2
+    };
+  }
+
+  function renderMap() {
+    const bounds = elements.mapViewport.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const generation = ++state.tileGeneration;
+    const centerWorld = toWorld(state.center.latitude, state.center.longitude, state.zoom);
+    const left = centerWorld.x - bounds.width / 2;
+    const top = centerWorld.y - bounds.height / 2;
+    const firstX = Math.floor(left / TILE_SIZE);
+    const lastX = Math.floor((left + bounds.width) / TILE_SIZE);
+    const firstY = Math.floor(top / TILE_SIZE);
+    const lastY = Math.floor((top + bounds.height) / TILE_SIZE);
+    const tileCount = 2 ** state.zoom;
+    let pending = 0;
+    let failed = 0;
+    elements.tileLayer.replaceChildren();
+    elements.mapError.hidden = true;
+    elements.mapLoading.hidden = false;
+
+    for (let tileY = firstY; tileY <= lastY; tileY += 1) {
+      if (tileY < 0 || tileY >= tileCount) continue;
+      for (let tileX = firstX; tileX <= lastX; tileX += 1) {
+        const wrappedX = ((tileX % tileCount) + tileCount) % tileCount;
+        const image = document.createElement('img');
+        image.alt = '';
+        image.draggable = false;
+        image.width = TILE_SIZE;
+        image.height = TILE_SIZE;
+        image.style.left = `${tileX * TILE_SIZE - left}px`;
+        image.style.top = `${tileY * TILE_SIZE - top}px`;
+        pending += 1;
+        const finishTile = (isFailure) => {
+          if (generation !== state.tileGeneration) return;
+          if (isFailure) failed += 1;
+          pending -= 1;
+          if (pending === 0) {
+            elements.mapLoading.hidden = true;
+            elements.mapError.hidden = failed > 0 && failed === tileCountForView(firstX, lastX, firstY, lastY, tileCount);
+          }
+        };
+        image.onload = () => finishTile(false);
+        image.onerror = () => finishTile(true);
+        image.src = `https://tile.openstreetmap.org/${state.zoom}/${wrappedX}/${tileY}.png`;
+        elements.tileLayer.append(image);
+      }
+    }
+    if (!pending) elements.mapLoading.hidden = true;
+    drawOverlays();
+  }
+
+  function tileCountForView(firstX, lastX, firstY, lastY, tileCount) {
+    let total = 0;
+    for (let y = firstY; y <= lastY; y += 1) if (y >= 0 && y < tileCount) total += lastX - firstX + 1;
+    return total;
+  }
+
+  function drawOverlays() {
+    const bounds = elements.mapViewport.getBoundingClientRect();
+    elements.routeLayer.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+    const routePoints = state.route.map(mapPosition).filter(Boolean);
+    elements.routeLine.setAttribute('points', routePoints.map((point) => `${point.x},${point.y}`).join(' '));
+    const markerPoint = state.mode === 'route'
+      ? (state.routePosition || state.route[state.route.length - 1] || null)
+      : state.point;
+    const position = mapPosition(markerPoint);
+    if (position) {
+      elements.mapMarker.hidden = false;
+      elements.mapMarker.style.left = `${position.x}px`;
+      elements.mapMarker.style.top = `${position.y}px`;
+    } else {
+      elements.mapMarker.hidden = true;
+    }
+  }
+
+  function setPoint(point, updateFields = true) {
+    state.point = point;
+    if (updateFields) {
+      elements.latitudeInput.value = point ? point.latitude.toFixed(6) : '';
+      elements.longitudeInput.value = point ? point.longitude.toFixed(6) : '';
+    }
+    renderSummary();
+    updateControls();
+    drawOverlays();
+  }
+
+  function formatCoordinate(point) {
+    if (!point) return 'No location selected';
+    return `${point.latitude.toFixed(5)}°, ${point.longitude.toFixed(5)}°`;
+  }
+
+  function renderSummary() {
+    const readout = state.mode === 'route'
+      ? (state.routePosition || state.route[state.route.length - 1] || null)
+      : state.point;
+    elements.readoutText.textContent = formatCoordinate(readout);
+    elements.readoutText.parentElement.classList.toggle('has-value', Boolean(readout));
+    elements.mapInstructions.hidden = state.mode === 'route' ? state.route.length > 0 : Boolean(state.point);
+    elements.mapSubheading.textContent = state.mode === 'route'
+      ? `${state.route.length} route ${state.route.length === 1 ? 'stop' : 'stops'} added`
+      : 'Choose a point or build a route';
+  }
+
+  function updateDevice(device) {
+    state.device = device || { connected: false, simulation_active: false };
+    elements.deviceStatus.dataset.state = state.device.state || 'disconnected';
+    elements.deviceLabel.textContent = state.device.label || 'Waiting for iPhone or iPad';
+    elements.deviceDetail.textContent = state.device.detail || 'Connect a trusted device over USB.';
+    updateControls();
+  }
+
+  function updateControls() {
+    const hasDevice = Boolean(state.device.connected);
+    const hasSimulation = Boolean(state.device.simulation_active);
+    elements.setLocationButton.disabled = !hasDevice || !state.point || state.routeRunning;
+    elements.clearLocationButton.disabled = !hasDevice || !hasSimulation || state.routeRunning;
+    elements.clearRouteSimulationButton.disabled = !hasDevice || !hasSimulation || state.routeRunning;
+    elements.startRouteButton.disabled = !hasDevice || state.route.length < 2;
+    elements.undoStopButton.disabled = state.route.length === 0 || state.routeRunning;
+    elements.clearRouteButton.disabled = state.route.length === 0 || state.routeRunning;
+  }
+
+  async function refreshDevice() {
+    try {
+      const response = await fetch('/api/status', { cache: 'no-store' });
+      const data = await response.json();
+      updateDevice(data.device);
+    } catch {
+      updateDevice({ state: 'offline', label: 'Local companion not running', detail: 'Restart Location Lab from the PC.', connected: false });
+    }
+  }
+
+  async function sendLocation(point) {
+    const response = await fetch('/api/location', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(point)
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || 'The location could not be sent.');
+    await refreshDevice();
+  }
+
+  async function clearSimulation() {
+    const response = await fetch('/api/clear', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || 'The simulation could not be stopped.');
+    await refreshDevice();
+  }
+
+  function showToast(message, isError = false) {
+    elements.toast.textContent = message;
+    elements.toast.classList.toggle('error', isError);
+    elements.toast.classList.add('visible');
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => elements.toast.classList.remove('visible'), 3600);
+  }
+
+  async function setSelectedLocation() {
+    if (!state.point) return;
+    elements.setLocationButton.disabled = true;
+    try {
+      await sendLocation(state.point);
+      showToast('Device location updated. Clear the simulation to restore GPS.');
+    } catch (error) {
+      showToast(error.message, true);
+      await refreshDevice();
+    }
+  }
+
+  async function stopAndRestore() {
+    try {
+      await clearSimulation();
+      showToast('Simulation stopped. The device has returned to real GPS.');
+    } catch (error) {
+      showToast(error.message, true);
+      await refreshDevice();
+    }
+  }
+
+  function setMode(mode) {
+    if (state.routeRunning) return;
+    state.mode = mode;
+    const isPoint = mode === 'point';
+    elements.pointMode.classList.toggle('active', isPoint);
+    elements.pointMode.setAttribute('aria-selected', String(isPoint));
+    elements.routeMode.classList.toggle('active', !isPoint);
+    elements.routeMode.setAttribute('aria-selected', String(!isPoint));
+    elements.pointControls.hidden = !isPoint;
+    elements.routeControls.hidden = isPoint;
+    elements.mapViewport.style.cursor = 'crosshair';
+    renderSummary();
+    drawOverlays();
+  }
+
+  function addRoutePoint(point) {
+    state.route.push(point);
+    state.routePosition = point;
+    renderRouteDetails();
+    renderSummary();
+    updateControls();
+    drawOverlays();
+  }
+
+  function renderRouteDetails() {
+    elements.routeCount.textContent = String(state.route.length);
+    elements.routeHint.textContent = state.route.length === 0
+      ? 'Click the map to add route points'
+      : state.route.length === 1 ? 'Add one more stop to play this route' : 'Click the map to add another stop';
+    const meters = routeDistance(state.route);
+    elements.routeDistance.textContent = state.route.length < 2 ? '—' : formatDistance(meters);
+    elements.routeDuration.textContent = state.route.length < 2 ? '—' : formatDuration(meters / (state.speed * 1000 / 3600));
+    updateControls();
+    drawOverlays();
+  }
+
+  function routeDistance(points) {
+    let total = 0;
+    for (let index = 1; index < points.length; index += 1) total += distanceBetween(points[index - 1], points[index]);
+    return total;
+  }
+
+  function distanceBetween(a, b) {
+    const rad = Math.PI / 180;
+    const lat1 = a.latitude * rad;
+    const lat2 = b.latitude * rad;
+    const dLat = (b.latitude - a.latitude) * rad;
+    const dLon = (((b.longitude - a.longitude + 540) % 360) - 180) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+    return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+
+  function formatDistance(meters) {
+    if (meters < 1000) return `${Math.round(meters)} m`;
+    const kilometers = meters / 1000;
+    return `${kilometers < 10 ? kilometers.toFixed(1) : Math.round(kilometers)} km`;
+  }
+
+  function formatDuration(seconds) {
+    const totalMinutes = Math.max(1, Math.ceil(seconds / 60));
+    if (totalMinutes < 60) return `${totalMinutes} min`;
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return minutes ? `${hours} hr ${minutes} min` : `${hours} hr`;
+  }
+
+  function interpolate(a, b, fraction) {
+    const deltaLongitude = ((b.longitude - a.longitude + 540) % 360) - 180;
+    const longitude = ((a.longitude + deltaLongitude * fraction + 540) % 360) - 180;
+    return {
+      latitude: a.latitude + (b.latitude - a.latitude) * fraction,
+      longitude
+    };
+  }
+
+  function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+  async function playRoute() {
+    if (state.routeRunning) {
+      state.routeCancelled = true;
+      elements.routeButtonText.textContent = 'Stopping…';
+      elements.startRouteButton.disabled = true;
+      try {
+        await clearSimulation();
+        showToast('Route stopped. The device has returned to real GPS.');
+      } catch (error) {
+        showToast(error.message, true);
+      } finally {
+        state.routeRunning = false;
+        state.routePosition = state.route[0] || null;
+        setRouteButton(false);
+        updateControls();
+        renderSummary();
+      }
+      return;
+    }
+    if (state.route.length < 2) return;
+    state.routeRunning = true;
+    state.routeCancelled = false;
+    setRouteButton(true);
+    updateControls();
+    const points = state.route.slice();
+    const metersPerSecond = state.speed * 1000 / 3600;
+    try {
+      state.routePosition = points[0];
+      await sendLocation(points[0]);
+      for (let segment = 1; segment < points.length && !state.routeCancelled; segment += 1) {
+        const from = points[segment - 1];
+        const to = points[segment];
+        const duration = distanceBetween(from, to) / metersPerSecond * 1000;
+        const start = performance.now();
+        if (duration < 150) {
+          state.routePosition = to;
+          await sendLocation(to);
+          renderSummary();
+          drawOverlays();
+          continue;
+        }
+        while (!state.routeCancelled) {
+          await sleep(Math.min(1000, Math.max(100, duration - (performance.now() - start))));
+          const progress = clamp((performance.now() - start) / duration, 0, 1);
+          state.routePosition = interpolate(from, to, progress);
+          await sendLocation(state.routePosition);
+          renderSummary();
+          drawOverlays();
+          if (progress >= 1) break;
+        }
+      }
+      if (!state.routeCancelled) {
+        state.routePosition = points[points.length - 1];
+        showToast('Route complete. The simulated location remains at the final stop.');
+      }
+    } catch (error) {
+      showToast(error.message, true);
+      await refreshDevice();
+    } finally {
+      state.routeRunning = false;
+      setRouteButton(false);
+      updateControls();
+      renderSummary();
+      drawOverlays();
+    }
+  }
+
+  function setRouteButton(running) {
+    elements.routeButtonText.textContent = running ? 'Stop route' : 'Play route';
+    elements.startRouteButton.querySelector('.button-icon').textContent = running ? '■' : '▶';
+    elements.startRouteButton.classList.toggle('route-stop', running);
+    elements.routeButtonText.parentElement.setAttribute('aria-label', running ? 'Stop route' : 'Play route');
+  }
+
+  function updateSpeed() {
+    state.speed = Number(elements.speedInput.value);
+    elements.speedValue.textContent = String(state.speed);
+    const percent = ((state.speed - 1) / 119) * 100;
+    elements.speedInput.style.background = `linear-gradient(to right, var(--green) 0%, var(--green) ${percent}%, #e2e9e8 ${percent}%, #e2e9e8 100%)`;
+    document.querySelectorAll('.preset').forEach((button) => {
+      button.classList.toggle('active', Number(button.dataset.speed) === state.speed);
+    });
+    renderRouteDetails();
+  }
+
+  function handleMapClick(event) {
+    const bounds = elements.mapViewport.getBoundingClientRect();
+    const centerWorld = toWorld(state.center.latitude, state.center.longitude, state.zoom);
+    const point = fromWorld(
+      centerWorld.x + event.clientX - bounds.left - bounds.width / 2,
+      centerWorld.y + event.clientY - bounds.top - bounds.height / 2,
+      state.zoom
+    );
+    if (state.mode === 'route') addRoutePoint(point);
+    else setPoint(point);
+  }
+
+  elements.mapViewport.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    state.dragging = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false, lastX: event.clientX, lastY: event.clientY };
+    elements.mapViewport.setPointerCapture(event.pointerId);
+  });
+
+  elements.mapViewport.addEventListener('pointermove', (event) => {
+    if (!state.dragging || state.dragging.pointerId !== event.pointerId) return;
+    const dx = event.clientX - state.dragging.lastX;
+    const dy = event.clientY - state.dragging.lastY;
+    if (Math.hypot(event.clientX - state.dragging.x, event.clientY - state.dragging.y) > 4) state.dragging.moved = true;
+    state.dragging.lastX = event.clientX;
+    state.dragging.lastY = event.clientY;
+    if (state.dragging.moved) {
+      elements.mapViewport.classList.add('dragging');
+      const center = toWorld(state.center.latitude, state.center.longitude, state.zoom);
+      const next = fromWorld(center.x - dx, center.y - dy, state.zoom);
+      state.center = next;
+      renderMap();
+    }
+  });
+
+  elements.mapViewport.addEventListener('pointerup', (event) => {
+    if (!state.dragging || state.dragging.pointerId !== event.pointerId) return;
+    const wasClick = !state.dragging.moved;
+    state.dragging = null;
+    elements.mapViewport.classList.remove('dragging');
+    if (wasClick) handleMapClick(event);
+  });
+
+  elements.mapViewport.addEventListener('pointercancel', () => {
+    state.dragging = null;
+    elements.mapViewport.classList.remove('dragging');
+  });
+
+  elements.mapViewport.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const nextZoom = clamp(state.zoom + (event.deltaY < 0 ? 1 : -1), 2, 18);
+    if (nextZoom === state.zoom) return;
+    state.zoom = nextZoom;
+    renderMap();
+  }, { passive: false });
+
+  elements.zoomIn.addEventListener('click', () => { state.zoom = clamp(state.zoom + 1, 2, 18); renderMap(); });
+  elements.zoomOut.addEventListener('click', () => { state.zoom = clamp(state.zoom - 1, 2, 18); renderMap(); });
+  elements.recenterButton.addEventListener('click', () => { state.center = { ...DEFAULT_VIEW }; state.zoom = DEFAULT_VIEW.zoom; renderMap(); });
+  elements.pointMode.addEventListener('click', () => setMode('point'));
+  elements.routeMode.addEventListener('click', () => setMode('route'));
+  elements.setLocationButton.addEventListener('click', setSelectedLocation);
+  elements.clearLocationButton.addEventListener('click', stopAndRestore);
+  elements.clearRouteSimulationButton.addEventListener('click', stopAndRestore);
+  elements.startRouteButton.addEventListener('click', playRoute);
+
+  elements.latitudeInput.addEventListener('input', updateManualPoint);
+  elements.longitudeInput.addEventListener('input', updateManualPoint);
+  function updateManualPoint() {
+    const latitude = Number(elements.latitudeInput.value);
+    const longitude = Number(elements.longitudeInput.value);
+    const valid = elements.latitudeInput.value !== '' && elements.longitudeInput.value !== ''
+      && Number.isFinite(latitude) && Number.isFinite(longitude)
+      && latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+    state.point = valid ? { latitude, longitude } : null;
+    renderSummary();
+    updateControls();
+    drawOverlays();
+  }
+
+  elements.undoStopButton.addEventListener('click', () => {
+    state.route.pop();
+    state.routePosition = state.route[state.route.length - 1] || null;
+    renderRouteDetails();
+    renderSummary();
+  });
+
+  elements.clearRouteButton.addEventListener('click', () => {
+    state.route = [];
+    state.routePosition = null;
+    renderRouteDetails();
+    renderSummary();
+  });
+
+  elements.speedInput.addEventListener('input', updateSpeed);
+  document.querySelectorAll('.preset').forEach((button) => {
+    button.addEventListener('click', () => {
+      elements.speedInput.value = button.dataset.speed;
+      updateSpeed();
+    });
+  });
+
+  const resizeObserver = new ResizeObserver(() => renderMap());
+  resizeObserver.observe(elements.mapViewport);
+  updateSpeed();
+  renderSummary();
+  renderMap();
+  refreshDevice();
+  setInterval(refreshDevice, 2500);
+})();

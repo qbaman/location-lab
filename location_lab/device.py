@@ -1,0 +1,229 @@
+"""USB discovery and developer-service location simulation."""
+
+from __future__ import annotations
+
+import asyncio
+import threading
+import time
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass(frozen=True)
+class DeviceStatus:
+    state: str = "starting"
+    label: str = "Checking for a device"
+    detail: str = "Looking for an iPhone or iPad over USB."
+    connected: bool = False
+
+
+class DeviceBridge:
+    """Owns one persistent developer tunnel on a private asyncio loop."""
+
+    def __init__(self) -> None:
+        self._status_lock = threading.Lock()
+        self._status = DeviceStatus()
+        self._thread = threading.Thread(target=self._thread_main, name="location-device", daemon=True)
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._task: asyncio.Task[None] | None = None
+        self._rsd: Any = None
+        self._dvt: Any = None
+        self._location: Any = None
+        self._device_id: str | None = None
+        self._last_error_at = 0.0
+        self._simulation_active = False
+        self._started = threading.Event()
+        self._stopping = threading.Event()
+        self._thread.start()
+        self._started.wait(timeout=3)
+
+    def snapshot(self) -> dict[str, Any]:
+        with self._status_lock:
+            status = self._status
+        return {
+            "state": status.state,
+            "label": status.label,
+            "detail": status.detail,
+            "connected": status.connected,
+            "simulation_active": self._simulation_active,
+        }
+
+    def set_location(self, latitude: float, longitude: float) -> None:
+        self._submit(self._set_location(latitude, longitude))
+
+    def clear(self) -> None:
+        self._submit(self._clear_location())
+
+    def close(self) -> None:
+        if self._stopping.is_set():
+            return
+        self._stopping.set()
+        loop = self._loop
+        if loop and loop.is_running():
+            future = asyncio.run_coroutine_threadsafe(self._shutdown(), loop)
+            try:
+                future.result(timeout=5)
+            except Exception:
+                pass
+            loop.call_soon_threadsafe(loop.stop)
+        self._thread.join(timeout=6)
+
+    def _set_status(self, state: str, label: str, detail: str, connected: bool = False) -> None:
+        with self._status_lock:
+            self._status = DeviceStatus(state, label, detail, connected)
+
+    def _submit(self, coroutine: Any) -> None:
+        loop = self._loop
+        if loop is None or not loop.is_running():
+            coroutine.close()
+            raise RuntimeError("The device service is starting. Try again in a moment.")
+        future = asyncio.run_coroutine_threadsafe(coroutine, loop)
+        try:
+            future.result(timeout=12)
+        except TimeoutError as exc:
+            future.cancel()
+            raise RuntimeError("The device did not respond in time. Check the cable and unlock the device.") from exc
+
+    def _thread_main(self) -> None:
+        loop = asyncio.SelectorEventLoop()
+        self._loop = loop
+        asyncio.set_event_loop(loop)
+        self._task = loop.create_task(self._watch_devices())
+        self._started.set()
+        try:
+            loop.run_forever()
+        finally:
+            pending = asyncio.all_tasks(loop)
+            for task in pending:
+                task.cancel()
+            if pending:
+                loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+            loop.close()
+
+    async def _watch_devices(self) -> None:
+        try:
+            from pymobiledevice3.remote.rsd_tunnel import PreferredRsdTunnel
+            from pymobiledevice3.services.dvt.instruments.dvt_provider import DvtProvider
+            from pymobiledevice3.services.dvt.instruments.location_simulation import LocationSimulation
+            from pymobiledevice3.usbmux import list_devices
+        except ImportError:
+            self._set_status(
+                "setup",
+                "Device bridge needs setup",
+                "Run run.ps1 to install the device bridge, then restart Location Lab.",
+            )
+            return
+
+        self._set_status("searching", "Waiting for iPhone or iPad", "Connect it with a data cable and unlock it.")
+        while not self._stopping.is_set():
+            try:
+                devices = await list_devices()
+                usb_devices = [device for device in devices if device.is_usb]
+                device = usb_devices[0] if usb_devices else None
+
+                if device is None:
+                    if self._location is not None:
+                        await self._close_session()
+                    self._set_status(
+                        "disconnected",
+                        "Waiting for iPhone or iPad",
+                        "Connect it with a data cable, unlock it, and tap Trust if prompted.",
+                    )
+                elif device.serial != self._device_id or self._location is None:
+                    if self._location is not None:
+                        await self._close_session()
+                    self._set_status("connecting", "Device found", "Opening Apple’s developer location service.")
+                    self._device_id = device.serial
+                    try:
+                        self._rsd = PreferredRsdTunnel(serial=device.serial)
+                        await self._rsd.__aenter__()
+                        self._dvt = DvtProvider(self._rsd)
+                        await self._dvt.__aenter__()
+                        self._location = LocationSimulation(self._dvt)
+                        await self._location.__aenter__()
+                        self._set_status(
+                            "ready",
+                            "iPhone or iPad ready",
+                            f"Developer location service connected ({self._rsd.product_version}).",
+                            True,
+                        )
+                    except Exception as exc:
+                        await self._close_session()
+                        self._device_id = device.serial
+                        self._set_status(
+                            "needs-setup",
+                            "Device found, developer service unavailable",
+                            _friendly_device_error(exc),
+                        )
+                        self._last_error_at = time.monotonic()
+                elif self._location is not None:
+                    self._set_status(
+                        "ready",
+                        "iPhone or iPad ready",
+                        f"Developer location service connected ({self._rsd.product_version}).",
+                        True,
+                    )
+            except Exception:
+                if self._location is not None:
+                    await self._close_session()
+                self._device_id = None
+                self._set_status(
+                    "usbmux-unavailable",
+                    "Waiting for Apple device support",
+                    "Install or update Apple Devices for Windows, reconnect the cable, and unlock the device.",
+                )
+            await asyncio.sleep(4 if time.monotonic() - self._last_error_at > 4 else 8)
+        await self._close_session()
+
+    async def _set_location(self, latitude: float, longitude: float) -> None:
+        if self._location is None:
+            raise RuntimeError("Connect and unlock an iPhone or iPad, then enable Developer Mode in Settings.")
+        try:
+            await self._location.set(latitude, longitude)
+            self._simulation_active = True
+        except Exception as exc:
+            await self._close_session()
+            self._set_status("needs-setup", "Device connection interrupted", _friendly_device_error(exc))
+            raise RuntimeError(_friendly_device_error(exc)) from exc
+
+    async def _clear_location(self) -> None:
+        if self._location is None:
+            raise RuntimeError("Connect an iPhone or iPad before stopping location simulation.")
+        try:
+            await self._location.clear()
+            self._simulation_active = False
+        except Exception as exc:
+            await self._close_session()
+            self._set_status("needs-setup", "Device connection interrupted", _friendly_device_error(exc))
+            raise RuntimeError(_friendly_device_error(exc)) from exc
+
+    async def _close_session(self) -> None:
+        for resource in (self._location, self._dvt, self._rsd):
+            if resource is not None:
+                try:
+                    await resource.__aexit__(None, None, None)
+                except Exception:
+                    pass
+        self._location = None
+        self._dvt = None
+        self._rsd = None
+
+    async def _shutdown(self) -> None:
+        if self._location is not None and self._simulation_active:
+            try:
+                await self._location.clear()
+                self._simulation_active = False
+            except Exception:
+                pass
+        await self._close_session()
+
+
+def _friendly_device_error(error: Exception) -> str:
+    message = str(error).lower()
+    if "developer mode" in message or "developer image" in message or "image" in message:
+        return "Enable Developer Mode in Settings, restart the device if asked, then reconnect it."
+    if "pair" in message or "trust" in message:
+        return "Unlock the device and tap Trust This Computer. If needed, reconnect the cable."
+    if "17." in message or "unsupported" in message or "version" in message:
+        return "The first device bridge targets iOS/iPadOS 17.4 or later with Developer Mode enabled."
+    return "Check that Developer Mode is enabled, the device is unlocked and trusted, and it runs iOS/iPadOS 17.4 or later."

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f8">
+  <title>Location Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Location Lab home">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span class="brand-name">location<span>lab</span></span>
+      </a>
+      <div class="topbar-center">
+        <span class="eyebrow">LOCAL DEVICE STUDIO</span>
+        <span class="divider" aria-hidden="true"></span>
+        <span class="topbar-note">A private workspace on this PC</span>
+      </div>
+      <div class="device-status" id="deviceStatus" data-state="starting" role="status" aria-live="polite">
+        <span class="status-indicator" aria-hidden="true"></span>
+        <span class="status-copy"><strong id="deviceLabel">Checking for a device</strong><small id="deviceDetail">Looking for an iPhone or iPad over USB.</small></span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="map-panel" aria-label="Location map">
+        <div class="map-topline">
+          <div class="map-heading">
+            <span class="map-heading-icon" aria-hidden="true">⌖</span>
+            <div><strong>World map</strong><small id="mapSubheading">Choose a point or build a route</small></div>
+          </div>
+          <div class="map-actions">
+            <button class="quiet-button" id="recenterButton" type="button" title="Return to the default map view"><span aria-hidden="true">↺</span> Reset view</button>
+            <button class="icon-button" id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+            <button class="icon-button" id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+          </div>
+        </div>
+
+        <div class="map-viewport" id="mapViewport" role="application" aria-label="Interactive map. Drag to pan, use the wheel to zoom, or click to select a location.">
+          <div class="tile-layer" id="tileLayer" aria-hidden="true"></div>
+          <svg class="route-layer" id="routeLayer" aria-hidden="true"><polyline id="routeLine" points=""></polyline></svg>
+          <div class="map-marker" id="mapMarker" hidden aria-hidden="true"><span class="marker-halo"></span><span class="marker-dot"><i></i></span></div>
+          <div class="map-center-crosshair" aria-hidden="true"><span></span><span></span></div>
+          <div class="map-loading" id="mapLoading" aria-live="polite"><span class="loading-dot"></span>Loading map tiles</div>
+          <div class="map-error" id="mapError" hidden>Map tiles are unavailable. Check your internet connection.</div>
+          <div class="map-instructions" id="mapInstructions"><span class="mouse-icon" aria-hidden="true">↖</span> Click the map to choose a location</div>
+          <div class="map-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a><span>·</span><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fix a map issue</a></div>
+        </div>
+
+        <div class="map-footer">
+          <div class="coordinate-readout"><span class="readout-dot" aria-hidden="true"></span><span id="readoutText">No location selected</span></div>
+          <div class="map-legend"><span><i class="legend-pin"></i>Target</span><span><i class="legend-route"></i>Route</span></div>
+        </div>
+      </section>
+
+      <aside class="control-panel" aria-label="Location controls">
+        <div class="panel-intro">
+          <span class="eyebrow">SIMULATION CONTROLS</span>
+          <h1>Where to?</h1>
+          <p>Set a single point or play back a path on your connected test device.</p>
+        </div>
+
+        <div class="mode-switch" role="tablist" aria-label="Simulation mode">
+          <button class="mode-tab active" id="pointMode" type="button" role="tab" aria-selected="true" aria-controls="pointControls"><span class="mode-icon point-icon" aria-hidden="true">●</span>Single point</button>
+          <button class="mode-tab" id="routeMode" type="button" role="tab" aria-selected="false" aria-controls="routeControls"><span class="mode-icon route-icon" aria-hidden="true">⌁</span>Route</button>
+        </div>
+
+        <section class="mode-content" id="pointControls" role="tabpanel" aria-labelledby="pointMode">
+          <div class="section-label"><span>DESTINATION</span><span class="label-line"></span></div>
+          <div class="coordinate-card">
+            <label class="coordinate-field"><span>Latitude</span><input id="latitudeInput" type="number" step="any" min="-90" max="90" inputmode="decimal" placeholder="51.5074" autocomplete="off"></label>
+            <span class="coordinate-divider" aria-hidden="true"></span>
+            <label class="coordinate-field"><span>Longitude</span><input id="longitudeInput" type="number" step="any" min="-180" max="180" inputmode="decimal" placeholder="-0.1278" autocomplete="off"></label>
+          </div>
+          <p class="field-hint">Enter coordinates or click anywhere on the map.</p>
+
+          <div class="control-actions stacked-actions">
+            <button class="primary-button" id="setLocationButton" type="button" disabled><span class="button-icon" aria-hidden="true">◎</span>Set device location<span class="button-arrow" aria-hidden="true">→</span></button>
+            <button class="secondary-button" id="clearLocationButton" type="button" disabled><span aria-hidden="true">↻</span>Stop simulation &amp; restore GPS</button>
+          </div>
+        </section>
+
+        <section class="mode-content" id="routeControls" role="tabpanel" aria-labelledby="routeMode" hidden>
+          <div class="section-label"><span>ROUTE BUILDER</span><span class="label-line"></span></div>
+          <div class="route-summary">
+            <div class="route-count" id="routeCount">0</div>
+            <div><strong>stops added</strong><small id="routeHint">Click the map to add route points</small></div>
+            <button class="text-button" id="undoStopButton" type="button" disabled>Undo</button>
+          </div>
+          <div class="speed-block">
+            <div class="speed-heading"><label for="speedInput">Movement speed</label><strong><span id="speedValue">5</span><small>km/h</small></strong></div>
+            <input id="speedInput" class="speed-slider" type="range" min="1" max="120" value="5" aria-label="Movement speed in kilometres per hour">
+            <div class="speed-presets"><button type="button" class="preset active" data-speed="5">Walk <span>5</span></button><button type="button" class="preset" data-speed="50">Drive <span>50</span></button><button type="button" class="preset" data-speed="100">Fast <span>100</span></button></div>
+          </div>
+          <div class="route-metrics"><div><span>Distance</span><strong id="routeDistance">—</strong></div><div><span>Est. time</span><strong id="routeDuration">—</strong></div></div>
+          <div class="control-actions route-actions">
+            <button class="primary-button" id="startRouteButton" type="button" disabled><span class="button-icon" aria-hidden="true">▶</span><span id="routeButtonText">Play route</span><span class="button-arrow" aria-hidden="true">→</span></button>
+            <button class="icon-button clear-route" id="clearRouteButton" type="button" aria-label="Clear route" title="Clear route" disabled>×</button>
+          </div>
+          <button class="secondary-button route-restore" id="clearRouteSimulationButton" type="button" disabled><span aria-hidden="true">↻</span>Stop simulation &amp; restore GPS</button>
+          <p class="route-note">Route points are sent one at a time to make movement feel natural.</p>
+        </section>
+
+        <div class="panel-spacer"></div>
+        <div class="privacy-card"><div class="privacy-icon" aria-hidden="true">⌂</div><div><strong>Local by design</strong><p>Device commands stay on this computer and USB connection. Only map tile requests go to OpenStreetMap.</p></div></div>
+        <div class="device-footnote"><span class="tiny-shield" aria-hidden="true">◇</span><span>Use your own test device. Location simulation stops when you clear it or close this app.</span></div>
+      </aside>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
