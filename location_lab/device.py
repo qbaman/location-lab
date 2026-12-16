@@ -35,7 +35,7 @@ class DeviceBridge:
         self._name: str | None = None
         self._next_name_check = 0.0
         self._last_error_at = 0.0
-        self._simulation_active = False
+        self._simulated_point: tuple[float, float] | None = None
         self._started = threading.Event()
         self._stopping = threading.Event()
         self._thread.start()
@@ -44,12 +44,14 @@ class DeviceBridge:
     def snapshot(self) -> dict[str, Any]:
         with self._status_lock:
             status = self._status
+            point = self._simulated_point if status.connected else None
         return {
             "state": status.state,
             "label": status.label,
             "detail": status.detail,
             "connected": status.connected,
-            "simulation_active": self._simulation_active,
+            "simulation_active": point is not None,
+            "simulated_point": {"latitude": point[0], "longitude": point[1]} if point is not None else None,
         }
 
     def set_location(self, latitude: float, longitude: float) -> None:
@@ -186,7 +188,8 @@ class DeviceBridge:
             raise RuntimeError("Connect and unlock an iPhone or iPad, then enable Developer Mode in Settings.")
         try:
             await self._location.set(latitude, longitude)
-            self._simulation_active = True
+            with self._status_lock:
+                self._simulated_point = (latitude, longitude)
         except Exception as exc:
             await self._close_session()
             self._set_status("needs-setup", "Device connection interrupted", _friendly_device_error(exc))
@@ -197,13 +200,16 @@ class DeviceBridge:
             raise RuntimeError("Connect an iPhone or iPad before stopping location simulation.")
         try:
             await self._location.clear()
-            self._simulation_active = False
+            with self._status_lock:
+                self._simulated_point = None
         except Exception as exc:
             await self._close_session()
             self._set_status("needs-setup", "Device connection interrupted", _friendly_device_error(exc))
             raise RuntimeError(_friendly_device_error(exc)) from exc
 
     async def _close_session(self) -> None:
+        with self._status_lock:
+            self._simulated_point = None
         for resource in (self._location, self._dvt, self._rsd_tunnel):
             if resource is not None:
                 try:
@@ -218,10 +224,9 @@ class DeviceBridge:
         self._next_name_check = 0.0
 
     async def _shutdown(self) -> None:
-        if self._location is not None and self._simulation_active:
+        if self._location is not None and self._simulated_point is not None:
             try:
                 await self._location.clear()
-                self._simulation_active = False
             except Exception:
                 pass
         await self._close_session()
