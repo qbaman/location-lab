@@ -32,6 +32,8 @@ class DeviceBridge:
         self._dvt: Any = None
         self._location: Any = None
         self._device_id: str | None = None
+        self._name: str | None = None
+        self._next_name_check = 0.0
         self._last_error_at = 0.0
         self._simulation_active = False
         self._started = threading.Event()
@@ -143,13 +145,6 @@ class DeviceBridge:
                         await self._dvt.__aenter__()
                         self._location = LocationSimulation(self._dvt)
                         await self._location.__aenter__()
-                        device_name = self._device_name()
-                        self._set_status(
-                            "ready",
-                            f"{device_name} ready",
-                            f"Developer location service connected ({self._rsd.product_version}).",
-                            True,
-                        )
                     except Exception as exc:
                         await self._close_session()
                         self._device_id = device.serial
@@ -164,11 +159,13 @@ class DeviceBridge:
                             _friendly_device_error(exc),
                         )
                         self._last_error_at = time.monotonic()
-                elif self._location is not None:
-                    device_name = self._device_name()
+                if self._location is not None and device is not None:
+                    if time.monotonic() >= self._next_name_check:
+                        self._name = await _read_usb_name(device.serial) or self._name
+                        self._next_name_check = time.monotonic() + (60 if self._name else 12)
                     self._set_status(
                         "ready",
-                        f"{device_name} ready",
+                        self._name or "Device ready",
                         f"Developer location service connected ({self._rsd.product_version}).",
                         True,
                     )
@@ -183,13 +180,6 @@ class DeviceBridge:
                 )
             await asyncio.sleep(4 if time.monotonic() - self._last_error_at > 4 else 8)
         await self._close_session()
-
-    def _device_name(self) -> str:
-        values = getattr(self._rsd, "all_values", {}) or {}
-        name = values.get("DeviceName")
-        if isinstance(name, str) and name.strip():
-            return name.strip()
-        return "iPhone or iPad"
 
     async def _set_location(self, latitude: float, longitude: float) -> None:
         if self._location is None:
@@ -224,6 +214,8 @@ class DeviceBridge:
         self._dvt = None
         self._rsd_tunnel = None
         self._rsd = None
+        self._name = None
+        self._next_name_check = 0.0
 
     async def _shutdown(self) -> None:
         if self._location is not None and self._simulation_active:
@@ -233,6 +225,21 @@ class DeviceBridge:
             except Exception:
                 pass
         await self._close_session()
+
+
+async def _read_usb_name(serial: str) -> str | None:
+    from pymobiledevice3.lockdown import create_using_usbmux
+
+    try:
+        async with asyncio.timeout(3):
+            async with await create_using_usbmux(serial=serial, connection_type="USB", autopair=False) as client:
+                name = await client.get_value(key="DeviceName")
+                if isinstance(name, str) and name.strip():
+                    return name.strip()
+    except Exception:
+        # A locked device can temporarily withhold its name while simulation still works.
+        pass
+    return None
 
 
 def _friendly_device_error(error: Exception) -> str:
