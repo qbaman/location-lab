@@ -1,0 +1,38 @@
+.intro-tools, .theme-choice { display: flex; align-items: center; gap: 7px; }
+.intro-tools { justify-content: space-between; }
+.theme-choice { color: var(--muted); font-size: 11px; }
+.theme-choice select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; }
+.theme-choice select:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #121a1e;
+  --paper: #1b252a;
+  --ink: #e7efef;
+  --line: #3b4b51;
+  --muted: #acbdc1;
+  --soft-muted: #a1b1b6;
+  --green: #67d7b3;
+  --green-deep: #86e6c6;
+  --green-soft: #283e38;
+  --green-pale: #1e332d;
+  --inset: #243036;
+}
+[data-theme="dark"] :is(.map-panel, .control-panel, .map-topline, .map-footer, .history-card, .privacy-card, .route-metrics div) { border-color: var(--line); }
+[data-theme="dark"] :is(.device-status, .quiet-button, .icon-button, .secondary-button, .preset, .speed-block, .coordinate-card, .history-item, .mode-switch, .map-attribution, .map-loading, .map-instructions, .toast, .search-row input, .location-dialog input, .location-dialog) {
+  background: var(--inset); border-color: var(--line); color: var(--ink);
+}
+[data-theme="dark"] :is(.device-status .status-copy strong, .mode-tab.active, .coordinate-field input, .route-summary strong, .speed-heading strong, .route-metrics strong, .history-card summary, .history-item-copy strong, .privacy-card strong, .coordinate-readout.has-value) { color: var(--ink); }
+[data-theme="dark"] :is(.place-search small, .search-feedback, .panel-intro p, .coordinate-readout, .map-legend, .mode-tab, .speed-heading, .location-dialog p, .status-copy small, .preset span, .brand-credit, .eyebrow, .topbar-note, .privacy-card p) { color: var(--muted); }
+[data-theme="dark"] :is(.map-heading-icon, .route-count, .privacy-icon, .preset.active) { background: var(--green-soft); color: var(--green); }
+[data-theme="dark"] :is(.divider, .label-line, .coordinate-divider) { background: var(--line); }
+[data-theme="dark"] :is(.mode-tab.active, .quiet-button:hover, .icon-button:hover:not(:disabled), .secondary-button:hover:not(:disabled)) { background: #34474c; color: var(--ink); }
+[data-theme="dark"] :is(.primary-button, .search-row button) { color: #10251f; }
+[data-theme="dark"] .primary-button:disabled { background: #344940; border-color: #344940; color: #a5bcb3; }
+[data-theme="dark"] .primary-button.route-stop { background: #ab523f; color: white; }
+[data-theme="dark"] .brand-mark { background: #187d65; }
+[data-theme="dark"] .map-attribution a { color: var(--green); }
+[data-theme="dark"] .map-viewport { background: #253135; }
+[data-theme="dark"] .tile-layer { filter: invert(96%) hue-rotate(175deg) saturate(65%) brightness(.88); }
+[data-theme="dark"] :is(.map-error, .toast.error) { background: #412d2b; color: #ffd3bf; border-color: #785348; }
+[data-theme="dark"] .location-dialog small { color: #ffb7a2; }

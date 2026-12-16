@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7f8">
   <title>Location Lab</title>
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/theme.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -74,7 +76,10 @@
 
       <aside class="control-panel" aria-label="Location controls">
         <div class="panel-intro">
-          <span class="eyebrow">SIMULATION CONTROLS</span>
+          <div class="intro-tools">
+            <span class="eyebrow">SIMULATION CONTROLS</span>
+            <label class="theme-choice">Theme <select id="themeChoice"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+          </div>
           <h1>Where to?</h1>
           <p>Set a single point or play back a path on your connected test device.</p>
         </div>
