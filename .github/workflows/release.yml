@@ -93,7 +93,7 @@ jobs:
           Compress-Archive -Path "dist\LocationLab" -DestinationPath $archive
           $checksumFile = "$archive.sha256"
           $hash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $archive" | Set-Content -Path $checksumFile -Encoding utf8NoBOM -NoNewline
+          "$hash  $archive" | Set-Content -Path $checksumFile -Encoding ascii -NoNewline
           "archive=$archive" >> $env:GITHUB_OUTPUT
           "checksum=$checksumFile" >> $env:GITHUB_OUTPUT
 
