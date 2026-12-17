@@ -19,11 +19,11 @@
   --inset: #243036;
 }
 [data-theme="dark"] :is(.map-panel, .control-panel, .map-topline, .map-footer, .history-card, .privacy-card, .route-metrics div) { border-color: var(--line); }
-[data-theme="dark"] :is(.device-status, .quiet-button, .icon-button, .secondary-button, .preset, .speed-block, .coordinate-card, .history-item, .mode-switch, .map-attribution, .map-loading, .map-instructions, .toast, .search-row input, .location-dialog input, .location-dialog) {
+[data-theme="dark"] :is(.device-status, .quiet-button, .icon-button, .secondary-button, .preset, .speed-block, .coordinate-card, .history-item, .mode-switch, .map-attribution, .map-loading, .map-instructions, .toast, .search-row input, .location-dialog input, .location-dialog, .favourite-save-row input) {
   background: var(--inset); border-color: var(--line); color: var(--ink);
 }
 [data-theme="dark"] :is(.device-status .status-copy strong, .mode-tab.active, .coordinate-field input, .route-summary strong, .speed-heading strong, .route-metrics strong, .history-card summary, .history-item-copy strong, .privacy-card strong, .coordinate-readout.has-value) { color: var(--ink); }
-[data-theme="dark"] :is(.place-search small, .search-feedback, .panel-intro p, .coordinate-readout, .map-legend, .mode-tab, .speed-heading, .location-dialog p, .status-copy small, .preset span, .brand-credit, .eyebrow, .topbar-note, .privacy-card p) { color: var(--muted); }
+[data-theme="dark"] :is(.place-search small, .search-feedback, .panel-intro p, .coordinate-readout, .map-legend, .mode-tab, .speed-heading, .location-dialog p, .status-copy small, .preset span, .brand-credit, .eyebrow, .topbar-note, .privacy-card p, .favourite-name-field, .favourite-selection) { color: var(--muted); }
 [data-theme="dark"] :is(.map-heading-icon, .route-count, .privacy-icon, .preset.active) { background: var(--green-soft); color: var(--green); }
 [data-theme="dark"] :is(.divider, .label-line, .coordinate-divider) { background: var(--line); }
 [data-theme="dark"] :is(.mode-tab.active, .quiet-button:hover, .icon-button:hover:not(:disabled), .secondary-button:hover:not(:disabled)) { background: #34474c; color: var(--ink); }

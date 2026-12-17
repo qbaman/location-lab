@@ -44,6 +44,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .eyebrow { color: #7a8991; font-size: 9px; font-weight: 700; letter-spacing: 1.35px; }
 .divider { height: 15px; width: 1px; background: var(--line); }
 .topbar-note { color: #819099; font-size: 11px; }
+.topbar-actions { display: flex; justify-self: end; align-items: center; gap: 7px; min-width: 0; }
 .device-status { justify-self: end; min-width: 210px; display: flex; align-items: center; gap: 10px; padding: 9px 13px; border: 1px solid #e6ebed; background: #fbfcfc; border-radius: 10px; }
 .status-indicator { width: 8px; height: 8px; flex: 0 0 auto; background: #aab4ba; border-radius: 50%; box-shadow: 0 0 0 4px #aab4ba20; }
 .device-status[data-state='ready'] .status-indicator { background: #31a77f; box-shadow: 0 0 0 4px #31a77f20; }
@@ -52,6 +53,13 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .status-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .status-copy strong { color: #35444e; font-size: 11px; font-weight: 700; line-height: 1.2; }
 .status-copy small { color: #87949c; font-size: 9px; line-height: 1.3; max-width: 240px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.simulation-status { display: flex; align-items: center; gap: 5px; }
+.simulation-status span { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: #aab4ba; }
+.simulation-status[data-active='true'] span { background: #d98256; box-shadow: 0 0 0 3px #d9825620; }
+.status-clear-button { flex: 0 0 auto; padding: 6px 8px; border: 1px solid #e3e9ea; border-radius: 7px; background: var(--paper); color: var(--green); font-size: 9px; font-weight: 700; cursor: pointer; }
+.status-clear-button[hidden] { display: none; }
+.status-clear-button:disabled { opacity: .5; cursor: not-allowed; }
+.exit-button { flex: 0 0 auto; margin: 0; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px #e2a35310; } }
 
 .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 378px; padding: 22px; gap: 20px; }
@@ -98,6 +106,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .location-dialog input { width: 100%; margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
 .location-dialog small { color: #9b402c; }
 .dialog-actions { display: flex; gap: 12px; margin-top: 15px; }
+.exit-dialog { width: min(480px, 92vw); }
+.exit-dialog .dialog-actions { flex-direction: column; gap: 8px; }
+.exit-dialog .text-button { min-height: 36px; }
 .marker-halo { width: 32px; height: 32px; position: absolute; bottom: 3px; left: 1px; border: 1px solid #167d6552; border-radius: 50%; background: #167d6515; animation: marker-wave 2.4s ease-out infinite; }
 .marker-dot { width: 19px; height: 19px; position: absolute; bottom: 7px; left: 7px; display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; background: var(--green); box-shadow: 0 2px 7px #193b3352; }
 .marker-dot i { width: 5px; height: 5px; border-radius: 50%; background: white; }
@@ -213,6 +224,17 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .history-note { margin: 7px 0 0; color: #9aa5aa; font-size: 7px; line-height: 1.5; }
 .history-clear { margin-top: 6px; padding: 0; font-size: 8px; }
 .history-clear:disabled { color: #bdc6c8; cursor: default; }
+.favourite-name-field { display: block; margin-top: 9px; color: #718087; font-size: 8px; font-weight: 600; }
+.favourite-save-row { display: flex; gap: 7px; margin-top: 5px; }
+.favourite-save-row input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #e3e9e9; border-radius: 6px; background: var(--paper); color: var(--ink); font-size: 9px; }
+.favourite-save-row .text-button { padding: 0 5px; }
+.favourite-selection { display: block; margin-top: 5px; overflow: hidden; color: #95a2a7; font-size: 8px; white-space: nowrap; text-overflow: ellipsis; }
+.saved-place-row { align-items: center; padding: 3px 5px; }
+.saved-place-button { flex: 1; min-width: 0; display: flex; border: 0; border-radius: 5px; padding: 4px; background: transparent; text-align: left; cursor: pointer; }
+.saved-place-button:hover { background: var(--green-soft); }
+.saved-place-delete { width: 23px; height: 23px; flex: 0 0 auto; border: 0; border-radius: 5px; background: transparent; color: #89979c; font-size: 16px; cursor: pointer; }
+.saved-place-delete:hover { background: #faeeea; color: #a15238; }
+.saved-places-card { margin-bottom: 12px; }
 .privacy-card { display: flex; gap: 10px; padding: 12px 12px; border: 1px solid #e1eee8; border-radius: 10px; background: var(--green-pale); }
 .privacy-icon { width: 25px; height: 25px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 8px; background: #dff0e8; color: var(--green); font-size: 16px; }
 .privacy-card strong { display: block; margin: 1px 0 4px; color: #3b6256; font-size: 9px; }
@@ -237,6 +259,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .topbar { min-height: 68px; grid-template-columns: 1fr auto; padding: 0 15px; }
   .topbar-center { display: none; }
   .device-status { min-width: 0; max-width: 210px; padding: 8px 10px; }
+  .topbar-actions { max-width: 100%; }
   .status-copy small { max-width: 160px; }
   .workspace { display: flex; flex-direction: column; padding: 11px; gap: 11px; }
   .map-panel { min-height: 460px; }
@@ -248,13 +271,16 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .map-instructions { bottom: 35px; }
 }
 @media (max-width: 480px) {
-  .topbar { min-height: 62px; }
+  .topbar { min-height: 62px; padding: 0 8px; gap: 6px; }
   .brand-mark { width: 30px; height: 30px; border-radius: 10px; transform: scale(.94); }
   .brand-name { font-size: 15px; }
-  .device-status { max-width: 172px; gap: 8px; padding: 7px 8px; }
+  .topbar-actions { width: 100%; gap: 4px; max-width: 190px; }
+  .device-status { flex: 1; min-width: 0; max-width: none; gap: 6px; padding: 6px; }
   .status-indicator { width: 7px; height: 7px; }
-  .status-copy strong { font-size: 9px; }
-  .status-copy small { max-width: 130px; font-size: 8px; }
+  .status-copy strong { font-size: 8px; }
+  .status-copy small { max-width: 105px; font-size: 7px; }
+  .status-clear-button { padding: 5px; font-size: 7px; }
+  .exit-button { height: 30px; padding: 0 7px; font-size: 9px; }
   .map-panel { min-height: 410px; border-radius: 13px; }
   .map-topline { height: 56px; padding: 0 12px; }
   .map-heading-icon { width: 28px; height: 28px; }

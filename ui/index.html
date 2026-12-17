@@ -25,9 +25,17 @@
         <span class="divider" aria-hidden="true"></span>
         <span class="topbar-note">A private workspace on this PC</span>
       </div>
-      <div class="device-status" id="deviceStatus" data-state="starting" role="status" aria-live="polite">
-        <span class="status-indicator" aria-hidden="true"></span>
-        <span class="status-copy"><strong id="deviceLabel">Checking for a device</strong><small id="deviceDetail">Looking for an iPhone or iPad over USB.</small></span>
+      <div class="topbar-actions">
+        <div class="device-status" id="deviceStatus" data-state="starting" role="status" aria-live="polite">
+          <span class="status-indicator" aria-hidden="true"></span>
+          <span class="status-copy">
+            <strong id="deviceLabel">Checking for a device</strong>
+            <small id="deviceDetail">Looking for an iPhone or iPad over USB.</small>
+            <small class="simulation-status" id="simulationStatus" data-active="false"><span aria-hidden="true"></span>No simulated location</small>
+          </span>
+          <button class="status-clear-button" id="activeClearButton" type="button" hidden>Clear location</button>
+        </div>
+        <button class="quiet-button exit-button" id="exitButton" type="button" title="Stop or exit Location Lab">Exit</button>
       </div>
     </header>
 
@@ -100,7 +108,7 @@
 
           <div class="control-actions stacked-actions">
             <button class="primary-button" id="setLocationButton" type="button" disabled><span class="button-icon" aria-hidden="true">◎</span>Set device location<span class="button-arrow" aria-hidden="true">→</span></button>
-            <button class="secondary-button" id="clearLocationButton" type="button" disabled><span aria-hidden="true">↻</span>Stop simulation &amp; restore GPS</button>
+            <button class="secondary-button" id="clearLocationButton" type="button" disabled><span aria-hidden="true">↻</span>Clear location</button>
           </div>
         </section>
 
@@ -125,6 +133,24 @@
           <p class="route-note">Route points are sent one at a time to make movement feel natural.</p>
         </section>
 
+        <details class="history-card saved-places-card" id="favouritesPanel">
+          <summary><span>Favourites</span><small id="favouritesCount">0 saved</small></summary>
+          <label class="favourite-name-field" for="favouriteName">Name the selected place</label>
+          <div class="favourite-save-row">
+            <input id="favouriteName" type="text" maxlength="60" placeholder="e.g. Home or Test site" autocomplete="off">
+            <button class="text-button" id="saveFavouriteButton" type="button" disabled>Save</button>
+          </div>
+          <small class="favourite-selection" id="favouriteSelection">Select a place on the map first.</small>
+          <div class="history-list" id="favouritesList" aria-live="polite"></div>
+          <p class="history-note">Saved in this browser only. Select a favourite to set it again.</p>
+        </details>
+        <details class="history-card saved-places-card" id="recentsPanel">
+          <summary><span>Recent places</span><small id="recentsCount">0 places</small></summary>
+          <div class="history-list" id="recentsList" aria-live="polite"></div>
+          <button class="text-button history-clear" id="clearRecentsButton" type="button" disabled>Clear recents</button>
+          <p class="history-note">The last 10 distinct places you set, stored in this browser only.</p>
+        </details>
+
         <div class="panel-spacer"></div>
         <details class="history-card" id="historyPanel">
           <summary><span>Simulation history</span><small id="historyCount">0 saved</small></summary>
@@ -133,9 +159,18 @@
           <button class="text-button history-clear" id="clearHistoryButton" type="button" disabled>Clear history</button>
         </details>
         <div class="privacy-card"><div class="privacy-icon" aria-hidden="true">⌂</div><div><strong>Local by design</strong><p>Device commands stay on this computer and USB connection. OpenStreetMap supplies map tiles. Photon receives searches you submit.</p></div></div>
-        <div class="device-footnote"><span class="tiny-shield" aria-hidden="true">◇</span><span>Use your own test device. Location simulation stops when you clear it or close this app.</span></div>
+        <div class="device-footnote"><span class="tiny-shield" aria-hidden="true">◇</span><span>Use your own test device. A simulated location can remain after Location Lab closes.</span></div>
       </aside>
     </main>
+    <dialog class="location-dialog exit-dialog" id="exitDialog" aria-labelledby="exitDialogTitle">
+      <h2 id="exitDialogTitle">Exit Location Lab?</h2>
+      <p>Your iPhone will stay at this location after you close Location Lab. To go back to real GPS: clear it here, restart your iPhone, or toggle Location Services off and on.</p>
+      <div class="dialog-actions">
+        <button class="primary-button" id="clearAndExitButton" type="button">Clear location and exit</button>
+        <button class="secondary-button" id="keepAndExitButton" type="button">Keep location and exit</button>
+        <button class="text-button" id="cancelExitButton" type="button">Cancel</button>
+      </div>
+    </dialog>
     <dialog class="location-dialog" id="locationDialog" aria-labelledby="locationDialogTitle">
       <h2 id="locationDialogTitle">Show your device’s location</h2>
       <p>Live GPS is available on the device itself. Open Maps on your iPhone or iPad, tap its location arrow, and drop a pin on the blue dot. Paste the pin’s coordinates here to show that position on this map.</p>

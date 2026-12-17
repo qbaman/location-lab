@@ -44,7 +44,7 @@ class DeviceBridge:
     def snapshot(self) -> dict[str, Any]:
         with self._status_lock:
             status = self._status
-            point = self._simulated_point if status.connected else None
+            point = self._simulated_point
         return {
             "state": status.state,
             "label": status.label,
@@ -208,8 +208,6 @@ class DeviceBridge:
             raise RuntimeError(_friendly_device_error(exc)) from exc
 
     async def _close_session(self) -> None:
-        with self._status_lock:
-            self._simulated_point = None
         for resource in (self._location, self._dvt, self._rsd_tunnel):
             if resource is not None:
                 try:
@@ -224,11 +222,6 @@ class DeviceBridge:
         self._next_name_check = 0.0
 
     async def _shutdown(self) -> None:
-        if self._location is not None and self._simulated_point is not None:
-            try:
-                await self._location.clear()
-            except Exception:
-                pass
         await self._close_session()
 
 

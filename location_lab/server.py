@@ -199,7 +199,7 @@ def main() -> None:
     try:
         server.serve_forever(poll_interval=0.4)
     except KeyboardInterrupt:
-        print("\nStopping Location Lab and restoring the device's real location when possible…")
+        print("\nStopping Location Lab. A simulated location may remain set; restart the device or toggle Location Services to reset it.")
     finally:
         server.server_close()
         bridge.close()

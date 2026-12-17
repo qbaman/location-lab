@@ -13,17 +13,25 @@
     'clearRouteButton', 'clearRouteSimulationButton', 'zoomIn', 'zoomOut', 'recenterButton', 'toast',
     'mapSubheading', 'historyList', 'historyCount', 'clearHistoryButton',
     'placeSearch', 'placeQuery', 'searchFeedback', 'searchResults', 'currentLocationButton',
-    'devicePosition', 'locationDialog', 'importPosition', 'deviceCoordinates', 'coordinateError', 'dismissLocation'
+    'devicePosition', 'locationDialog', 'importPosition', 'deviceCoordinates', 'coordinateError', 'dismissLocation',
+    'simulationStatus', 'activeClearButton', 'exitButton', 'exitDialog', 'clearAndExitButton',
+    'keepAndExitButton', 'cancelExitButton', 'favouriteName', 'saveFavouriteButton',
+    'favouriteSelection', 'favouritesPanel', 'favouritesCount', 'favouritesList',
+    'recentsPanel', 'recentsCount', 'recentsList', 'clearRecentsButton'
   ].map((id) => [id, document.getElementById(id)]));
 
   const HISTORY_KEY = 'location-lab-simulation-history-v1';
   const HISTORY_LIMIT = 100;
+  const FAVOURITES_KEY = 'location-lab-favourites-v1';
+  const RECENTS_KEY = 'location-lab-recents-v1';
+  const RECENTS_LIMIT = 10;
 
   const state = {
     center: { ...DEFAULT_VIEW },
     zoom: DEFAULT_VIEW.zoom,
     mode: 'point',
     point: null,
+    pointLabel: '',
     route: [],
     routePosition: null,
     viewedPosition: null,
@@ -32,9 +40,13 @@
     dragging: null,
     routeRunning: false,
     routeCancelled: false,
+    routeSettled: null,
+    exitConfirmed: false,
     tileGeneration: 0,
     toastTimer: null,
-    history: readHistory()
+    history: readHistory(),
+    favourites: readFavourites(),
+    recents: readRecents()
   };
 
   function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
@@ -144,12 +156,17 @@
     }
   }
 
-  function setPoint(point, updateFields = true) {
+  function setPoint(point, updateFields = true, label = null) {
     state.point = point;
+    state.pointLabel = point ? (label || formatCoordinate(point)) : '';
     if (updateFields) {
       elements.latitudeInput.value = point ? point.latitude.toFixed(6) : '';
       elements.longitudeInput.value = point ? point.longitude.toFixed(6) : '';
     }
+    elements.favouriteName.value = state.pointLabel;
+    elements.favouriteSelection.textContent = point
+      ? `Selected: ${state.pointLabel}` : 'Select a place on the map first.';
+    elements.saveFavouriteButton.disabled = !point;
     renderSummary();
     updateControls();
     drawOverlays();
@@ -191,7 +208,7 @@
       state.center = point;
       const zoomByType = { country: 5, state: 8, county: 10, city: 12, district: 14 };
       state.zoom = zoomByType[place.type] || 16;
-      if (state.mode === 'point') setPoint(point);
+      if (state.mode === 'point') setPoint(point, true, label);
       renderMap();
       elements.searchFeedback.textContent = state.mode === 'point' ? 'Destination selected.' : 'Map centered on the result.';
       elements.placeQuery.focus();
@@ -247,7 +264,9 @@
   }
 
   function updateDevice(device) {
+    const wasSimulating = Boolean(state.device.simulation_active);
     state.device = device || { connected: false, simulation_active: false };
+    if (state.device.simulation_active && !wasSimulating) state.exitConfirmed = false;
     if (state.viewedPosition?.simulated) {
       const point = state.device.simulated_point;
       state.viewedPosition = point ? { ...state.viewedPosition, point } : null;
@@ -256,6 +275,11 @@
     elements.deviceStatus.dataset.state = state.device.state || 'disconnected';
     elements.deviceLabel.textContent = state.device.label || 'Waiting for iPhone or iPad';
     elements.deviceDetail.textContent = state.device.detail || 'Connect a trusted device over USB.';
+    elements.simulationStatus.dataset.active = String(Boolean(state.device.simulation_active));
+    elements.simulationStatus.lastChild.textContent = state.device.simulation_active
+      ? 'Simulated location active' : 'No simulated location';
+    elements.activeClearButton.hidden = !state.device.simulation_active;
+    elements.activeClearButton.disabled = !state.device.connected || state.routeRunning;
     updateControls();
   }
 
@@ -276,7 +300,14 @@
       const data = await response.json();
       updateDevice(data.device);
     } catch {
-      updateDevice({ state: 'offline', label: 'Local companion not running', detail: 'Restart Location Lab from the PC.', connected: false });
+      updateDevice({
+        state: 'offline',
+        label: 'Local companion not running',
+        detail: 'Restart Location Lab from the PC.',
+        connected: false,
+        simulation_active: Boolean(state.device.simulation_active),
+        simulated_point: state.device.simulated_point
+      });
     }
   }
 
@@ -358,6 +389,160 @@
     renderHistory();
   }
 
+  function readFavourites() {
+    try {
+      const entries = JSON.parse(localStorage.getItem(FAVOURITES_KEY) || '[]');
+      if (!Array.isArray(entries)) return [];
+      return entries.filter((entry) => entry && typeof entry.name === 'string' && entry.name.trim()
+        && Number.isFinite(entry.latitude) && Math.abs(entry.latitude) <= 90
+        && Number.isFinite(entry.longitude) && Math.abs(entry.longitude) <= 180)
+        .map((entry) => ({
+          name: entry.name.trim().slice(0, 60),
+          latitude: entry.latitude,
+          longitude: entry.longitude
+        }));
+    } catch {
+      return [];
+    }
+  }
+
+  function readRecents() {
+    try {
+      const entries = JSON.parse(localStorage.getItem(RECENTS_KEY) || '[]');
+      if (!Array.isArray(entries)) return [];
+      const validEntries = entries.filter((entry) => entry && typeof entry.label === 'string' && entry.label.trim()
+        && Number.isFinite(entry.latitude) && Math.abs(entry.latitude) <= 90
+        && Number.isFinite(entry.longitude) && Math.abs(entry.longitude) <= 180)
+        .map((entry) => ({
+          label: entry.label.trim().slice(0, 120),
+          latitude: entry.latitude,
+          longitude: entry.longitude
+        }));
+      return validEntries.filter((entry, index) => validEntries.findIndex((other) => samePoint(other, entry)) === index)
+        .slice(0, RECENTS_LIMIT);
+    } catch {
+      return [];
+    }
+  }
+
+  function samePoint(a, b) {
+    return Math.round(a.latitude * 1_000_000) === Math.round(b.latitude * 1_000_000)
+      && Math.round(a.longitude * 1_000_000) === Math.round(b.longitude * 1_000_000);
+  }
+
+  function saveFavourites() {
+    try { localStorage.setItem(FAVOURITES_KEY, JSON.stringify(state.favourites)); } catch { /* Keep this session's favourites visible. */ }
+  }
+
+  function renderFavourites() {
+    elements.favouritesCount.textContent = `${state.favourites.length} saved`;
+    elements.favouritesList.replaceChildren();
+    if (!state.favourites.length) {
+      const empty = document.createElement('p');
+      empty.className = 'history-empty';
+      empty.textContent = 'Save a selected place to find it here.';
+      elements.favouritesList.append(empty);
+      return;
+    }
+
+    state.favourites.forEach((entry, index) => {
+      const row = document.createElement('div');
+      row.className = 'history-item saved-place-row';
+      const button = createPlaceButton(entry, entry.name, () => setSavedPlace(entry, entry.name));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'saved-place-delete';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', `Delete favourite ${entry.name}`);
+      remove.addEventListener('click', () => {
+        state.favourites.splice(index, 1);
+        saveFavourites();
+        renderFavourites();
+      });
+      row.append(button, remove);
+      elements.favouritesList.append(row);
+    });
+  }
+
+  function createPlaceButton(entry, label, onClick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'saved-place-button';
+    const copy = document.createElement('span');
+    copy.className = 'history-item-copy';
+    const heading = document.createElement('strong');
+    heading.textContent = label;
+    const coordinates = document.createElement('small');
+    coordinates.textContent = `${entry.latitude.toFixed(5)}°, ${entry.longitude.toFixed(5)}°`;
+    copy.append(heading, coordinates);
+    button.append(copy);
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function recordRecent(point, label) {
+    state.recents = [{
+      label,
+      latitude: point.latitude,
+      longitude: point.longitude
+    }, ...state.recents.filter((entry) => !samePoint(entry, point))].slice(0, RECENTS_LIMIT);
+    try { localStorage.setItem(RECENTS_KEY, JSON.stringify(state.recents)); } catch { /* Keep this session's recents visible. */ }
+    renderRecents();
+  }
+
+  function renderRecents() {
+    elements.recentsCount.textContent = `${state.recents.length} ${state.recents.length === 1 ? 'place' : 'places'}`;
+    elements.clearRecentsButton.disabled = state.recents.length === 0;
+    elements.recentsList.replaceChildren();
+    if (!state.recents.length) {
+      const empty = document.createElement('p');
+      empty.className = 'history-empty';
+      empty.textContent = 'Places you set will appear here.';
+      elements.recentsList.append(empty);
+      return;
+    }
+
+    state.recents.forEach((entry) => {
+      elements.recentsList.append(createPlaceButton(entry, entry.label, () => setSavedPlace(entry, entry.label)));
+    });
+  }
+
+  async function setSavedPlace(entry, label) {
+    const point = { latitude: entry.latitude, longitude: entry.longitude };
+    setPoint(point, true, label);
+    state.exitConfirmed = false;
+    try {
+      await sendLocation(point, label, true);
+      recordRecent(point, label);
+      showToast('Device location updated. Clear the simulation to restore GPS.');
+    } catch (error) {
+      showToast(error.message, true);
+      await refreshDevice();
+    }
+  }
+
+  function saveFavourite() {
+    const name = elements.favouriteName.value.trim();
+    if (!state.point || !name) {
+      showToast('Select a place and enter a name for the favourite.', true);
+      return;
+    }
+    const existing = state.favourites.findIndex((entry) => samePoint(entry, state.point));
+    const favourite = { name: name.slice(0, 60), ...state.point };
+    if (existing >= 0) state.favourites[existing] = favourite;
+    else state.favourites.unshift(favourite);
+    saveFavourites();
+    renderFavourites();
+    elements.favouritesPanel.open = true;
+    showToast('Favourite saved in this browser.');
+  }
+
+  function clearRecents() {
+    state.recents = [];
+    try { localStorage.removeItem(RECENTS_KEY); } catch { /* The in-memory recents are still cleared. */ }
+    renderRecents();
+  }
+
   async function clearSimulation() {
     const response = await fetch('/api/clear', {
       method: 'POST',
@@ -380,8 +565,10 @@
   async function setSelectedLocation() {
     if (!state.point) return;
     elements.setLocationButton.disabled = true;
+    state.exitConfirmed = false;
     try {
       await sendLocation(state.point, 'Single point', true);
+      recordRecent(state.point, state.pointLabel);
       showToast('Device location updated. Clear the simulation to restore GPS.');
     } catch (error) {
       showToast(error.message, true);
@@ -398,6 +585,52 @@
       await refreshDevice();
     }
   }
+
+  function closeAfterExit(message) {
+    state.exitConfirmed = true;
+    showToast(message);
+    setTimeout(() => window.close(), 1200);
+  }
+
+  function requestExit() {
+    if (!state.device.simulation_active) {
+      closeAfterExit('No simulated location is active. You can close this tab.');
+      return;
+    }
+    if (!elements.exitDialog.open) elements.exitDialog.showModal();
+  }
+
+  async function clearAndExit() {
+    elements.clearAndExitButton.disabled = true;
+    elements.keepAndExitButton.disabled = true;
+    try {
+      if (state.routeRunning && state.routeSettled) {
+        state.routeCancelled = true;
+        await state.routeSettled;
+      }
+      await clearSimulation();
+      elements.exitDialog.close();
+      closeAfterExit('Location cleared — safe to close');
+    } catch (error) {
+      showToast(error.message, true);
+      await refreshDevice();
+    } finally {
+      elements.clearAndExitButton.disabled = false;
+      elements.keepAndExitButton.disabled = false;
+    }
+  }
+
+  function keepAndExit() {
+    state.routeCancelled = true;
+    elements.exitDialog.close();
+    closeAfterExit('Location kept — restart your iPhone or toggle Location Services to reset');
+  }
+
+  window.addEventListener('beforeunload', (event) => {
+    if (!state.device.simulation_active || state.exitConfirmed) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
 
   function setMode(mode) {
     if (state.routeRunning) return;
@@ -482,6 +715,7 @@
       elements.routeButtonText.textContent = 'Stopping…';
       elements.startRouteButton.disabled = true;
       try {
+        if (state.routeSettled) await state.routeSettled;
         await clearSimulation();
         showToast('Route stopped. The device has returned to real GPS.');
       } catch (error) {
@@ -498,6 +732,9 @@
     if (state.route.length < 2) return;
     state.routeRunning = true;
     state.routeCancelled = false;
+    state.exitConfirmed = false;
+    let finishRoute;
+    state.routeSettled = new Promise((resolve) => { finishRoute = resolve; });
     setRouteButton(true);
     updateControls();
     const points = state.route.slice();
@@ -519,6 +756,7 @@
         }
         while (!state.routeCancelled) {
           await sleep(Math.min(1000, Math.max(100, duration - (performance.now() - start))));
+          if (state.routeCancelled) break;
           const progress = clamp((performance.now() - start) / duration, 0, 1);
           state.routePosition = interpolate(from, to, progress);
           await sendLocation(state.routePosition, 'Route', false);
@@ -530,6 +768,7 @@
       if (!state.routeCancelled) {
         state.routePosition = points[points.length - 1];
         recordHistory(state.routePosition, 'Route', true);
+        recordRecent(state.routePosition, formatCoordinate(state.routePosition));
         showToast('Route complete. The simulated location remains at the final stop.');
       }
     } catch (error) {
@@ -537,10 +776,13 @@
       await refreshDevice();
     } finally {
       state.routeRunning = false;
+      const finish = state.routeSettled;
+      state.routeSettled = null;
       setRouteButton(false);
       updateControls();
       renderSummary();
       drawOverlays();
+      finish?.();
     }
   }
 
@@ -676,9 +918,16 @@
   elements.routeMode.addEventListener('click', () => setMode('route'));
   elements.setLocationButton.addEventListener('click', setSelectedLocation);
   elements.clearLocationButton.addEventListener('click', stopAndRestore);
+  elements.activeClearButton.addEventListener('click', stopAndRestore);
   elements.clearRouteSimulationButton.addEventListener('click', stopAndRestore);
+  elements.exitButton.addEventListener('click', requestExit);
+  elements.clearAndExitButton.addEventListener('click', clearAndExit);
+  elements.keepAndExitButton.addEventListener('click', keepAndExit);
+  elements.cancelExitButton.addEventListener('click', () => elements.exitDialog.close());
   elements.startRouteButton.addEventListener('click', playRoute);
   elements.clearHistoryButton.addEventListener('click', clearHistory);
+  elements.saveFavouriteButton.addEventListener('click', saveFavourite);
+  elements.clearRecentsButton.addEventListener('click', clearRecents);
 
   elements.latitudeInput.addEventListener('input', updateManualPoint);
   elements.longitudeInput.addEventListener('input', updateManualPoint);
@@ -688,10 +937,7 @@
     const valid = elements.latitudeInput.value !== '' && elements.longitudeInput.value !== ''
       && Number.isFinite(latitude) && Number.isFinite(longitude)
       && latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
-    state.point = valid ? { latitude, longitude } : null;
-    renderSummary();
-    updateControls();
-    drawOverlays();
+    setPoint(valid ? { latitude, longitude } : null, false);
   }
 
   elements.undoStopButton.addEventListener('click', () => {
@@ -720,6 +966,8 @@
   resizeObserver.observe(elements.mapViewport);
   updateSpeed();
   renderHistory();
+  renderFavourites();
+  renderRecents();
   renderSummary();
   renderMap();
   refreshDevice();
