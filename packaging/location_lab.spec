@@ -4,11 +4,22 @@ from PyInstaller.utils.hooks import collect_all
 
 
 project_root = Path(SPECPATH).resolve().parent
-datas = [(str(project_root / "ui"), "ui")]
+datas = [
+    (str(project_root / "ui"), "ui"),
+    (str(project_root / "packaging" / "locationlab.ico"), "."),
+]
 binaries = []
 hiddenimports = []
 
-for package in ("pymobiledevice3", "developer_disk_image", "ipsw_parser", "pyimg4"):
+for package in (
+    "pymobiledevice3",
+    "developer_disk_image",
+    "ipsw_parser",
+    "pyimg4",
+    "webview",
+    "pythonnet",
+    "clr_loader",
+):
     package_datas, package_binaries, package_hiddenimports = collect_all(package)
     datas.extend(package_datas)
     binaries.extend(package_binaries)
@@ -38,7 +49,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=True,
+    console=False,
     icon=str(project_root / "packaging" / "locationlab.ico"),
 )
 coll = COLLECT(

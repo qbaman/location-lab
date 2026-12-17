@@ -4,30 +4,69 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import math
 import mimetypes
+import os
 import sys
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
+from urllib.error import HTTPError, URLError
 from urllib.parse import unquote, urlsplit
+from urllib.request import urlopen
 
 from .device import DeviceBridge
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-UI_ROOT = Path(getattr(sys, "_MEIPASS", PROJECT_ROOT)) / "ui"
+RESOURCE_ROOT = Path(getattr(sys, "_MEIPASS", PROJECT_ROOT))
+UI_ROOT = RESOURCE_ROOT / "ui"
+ICON_PATH = (
+    RESOURCE_ROOT / "locationlab.ico"
+    if getattr(sys, "frozen", False)
+    else PROJECT_ROOT / "packaging" / "locationlab.ico"
+)
 MAX_REQUEST_BYTES = 8_192
+
+
+def _data_directory() -> Path:
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA")
+        return (Path(base) if base else Path.home() / "AppData" / "Local") / "LocationLab"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "LocationLab"
+    base = os.environ.get("XDG_STATE_HOME")
+    return (Path(base) if base else Path.home() / ".local" / "state") / "LocationLab"
+
+
+LOG_PATH = _data_directory() / "LocationLab.log"
+_LOG_STREAM: Any = None
+
+
+def _configure_logging() -> None:
+    global _LOG_STREAM
+    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    _LOG_STREAM = LOG_PATH.open("a", encoding="utf-8", buffering=1)
+    sys.stdout = _LOG_STREAM
+    sys.stderr = _LOG_STREAM
+    logging.basicConfig(
+        stream=_LOG_STREAM,
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(threadName)s %(name)s: %(message)s",
+    )
 
 
 class LocationLabServer(ThreadingHTTPServer):
     allow_reuse_address = True
     daemon_threads = True
 
-    def __init__(self, address: tuple[str, int], bridge: DeviceBridge) -> None:
+    def __init__(self, address: tuple[str, int], bridge: Any | None) -> None:
         self.bridge = bridge
+        self.focus_window: Callable[[], None] | None = None
         super().__init__(address, RequestHandler)
 
 
@@ -42,6 +81,22 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self._json_response(403, {"ok": False, "error": "Open Location Lab on this computer."})
                 return
             self._json_response(200, {"ok": True, "device": self.server.bridge.snapshot()})
+            return
+        if parsed.path == "/api/info":
+            if not self._check_local_request():
+                self._json_response(403, {"ok": False, "error": "Open Location Lab on this computer."})
+                return
+            self._json_response(200, {"ok": True, "log_file": str(LOG_PATH)})
+            return
+        if parsed.path == "/api/focus":
+            if not self._check_local_request():
+                self._json_response(403, {"ok": False, "error": "Open Location Lab on this computer."})
+                return
+            if not self.server.focus_window:
+                self._json_response(409, {"ok": False, "error": "The existing instance has no app window to focus."})
+                return
+            self.server.focus_window()
+            self._json_response(200, {"ok": True})
             return
         if parsed.path.startswith("/api/"):
             self._json_response(404, {"ok": False, "error": "Unknown API endpoint."})
@@ -68,17 +123,23 @@ class RequestHandler(BaseHTTPRequestHandler):
             else:
                 self._json_response(404, {"ok": False, "error": "Unknown API endpoint."})
         except (ValueError, RuntimeError) as exc:
-            self._json_response(409, {"ok": False, "error": str(exc)})
+            self._json_response(
+                409,
+                {
+                    "ok": False,
+                    "error": str(exc),
+                    "details": getattr(exc, "details", str(exc)),
+                },
+            )
 
     def do_OPTIONS(self) -> None:
         self._json_response(405, {"ok": False, "error": "This local endpoint does not accept cross-origin requests."})
 
     def log_message(self, fmt: str, *args: Any) -> None:
-        # Keep precise coordinates out of routine console logging.
         if self.path.startswith("/api/"):
-            print(f"[location-lab] {self.command} local API request")
+            logging.info("%s local API request", self.command)
         else:
-            super().log_message(fmt, *args)
+            logging.info("HTTP %s %s", self.command, self.path)
 
     def _check_local_request(self) -> bool:
         origin = self.headers.get("Origin")
@@ -142,8 +203,12 @@ class RequestHandler(BaseHTTPRequestHandler):
         content_type = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
         if candidate.suffix == ".js":
             content_type = "text/javascript"
+        elif candidate.suffix.lower() == ".ico":
+            content_type = "image/x-icon"
         self.send_response(200)
-        self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+        if content_type.startswith("text/") or content_type in ("application/javascript", "application/json"):
+            content_type = f"{content_type}; charset=utf-8"
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-cache")
         self._security_headers()
@@ -179,30 +244,167 @@ def _open_browser(port: int) -> None:
     threading.Timer(0.7, lambda: webbrowser.open(url)).start()
 
 
+class WindowApi:
+    def __init__(self, server: LocationLabServer) -> None:
+        self.server = server
+        self.window: Any = None
+        self.exit_confirmed = False
+        self.ui_loaded = False
+        self.pending_exit_request = False
+
+    def confirm_exit(self) -> bool:
+        self.exit_confirmed = True
+        return True
+
+    def on_loaded(self) -> None:
+        self.ui_loaded = True
+        if self.pending_exit_request:
+            self._request_exit_in_ui()
+
+    def on_closing(self) -> bool:
+        if self.exit_confirmed or not self.server.bridge.snapshot()["simulation_active"]:
+            return True
+        self.pending_exit_request = True
+        if self.ui_loaded:
+            self._request_exit_in_ui()
+        return False
+
+    def _request_exit_in_ui(self) -> None:
+        self.pending_exit_request = False
+        try:
+            self.window.evaluate_js("window.locationLab.requestExitFromHost()")
+        except Exception:
+            logging.exception("Could not display the close confirmation in the app window")
+
+    def focus(self) -> None:
+        try:
+            self.window.restore()
+            self.window.show()
+            self.window.on_top = True
+            self.window.on_top = False
+        except Exception:
+            logging.exception("Could not focus the existing app window")
+
+
+def _run_native_window(server: LocationLabServer) -> bool:
+    try:
+        import webview
+    except ImportError:
+        logging.info("pywebview is unavailable; using the browser interface")
+        return False
+
+    api = WindowApi(server)
+    try:
+        window = webview.create_window(
+            "Location Lab",
+            f"http://127.0.0.1:{server.server_port}/",
+            width=1440,
+            height=940,
+            min_size=(900, 650),
+            js_api=api,
+        )
+        api.window = window
+        window.events.loaded += api.on_loaded
+        window.events.closing += api.on_closing
+        server.focus_window = api.focus
+        options = {
+            "private_mode": False,
+            "storage_path": str(_data_directory() / "WebViewData"),
+        }
+        if sys.platform == "win32":
+            options["icon"] = str(ICON_PATH)
+        webview.start(**options)
+        return True
+    except Exception:
+        logging.exception("Could not start the native app window")
+        return False
+
+
+def _focus_existing_instance(port: int) -> bool:
+    url = f"http://127.0.0.1:{port}/api/focus"
+    for _ in range(20):
+        try:
+            with urlopen(url, timeout=1) as response:
+                return response.status == 200 and json.loads(response.read()).get("ok") is True
+        except HTTPError as exc:
+            if exc.code == 404:
+                return False
+            time.sleep(0.25)
+        except URLError:
+            time.sleep(0.25)
+        except ValueError:
+            return False
+    return False
+
+
+def _show_startup_error(message: str) -> None:
+    full_message = f"{message}\n\nLocation Lab log: {LOG_PATH}"
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            ctypes.windll.user32.MessageBoxW(None, full_message, "Location Lab", 0x10)
+            return
+        except Exception:
+            logging.exception("Could not display the startup error dialog")
+    print(full_message, file=sys.stderr)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the Location Lab local device companion.")
     parser.add_argument("--port", type=int, default=8765, help="Local interface port (default: 8765).")
-    parser.add_argument("--no-browser", action="store_true", help="Do not open the interface automatically.")
+    parser.add_argument("--no-browser", action="store_true", help="Run the local server without opening a window or browser.")
     args = parser.parse_args()
 
-    bridge = DeviceBridge()
     try:
-        server = LocationLabServer(("127.0.0.1", args.port), bridge)
+        _configure_logging()
     except OSError as exc:
-        bridge.close()
-        raise SystemExit(f"Could not start on 127.0.0.1:{args.port}: {exc}") from exc
+        _show_startup_error(f"Location Lab could not create its log file: {exc}")
+        return
 
-    print(f"Location Lab is running at http://127.0.0.1:{server.server_port}/")
-    print("Device commands stay on this PC and its USB-connected device.")
-    if not args.no_browser:
-        _open_browser(server.server_port)
     try:
-        server.serve_forever(poll_interval=0.4)
-    except KeyboardInterrupt:
-        print("\nStopping Location Lab. A simulated location may remain set; restart the device or toggle Location Services to reset it.")
-    finally:
+        server = LocationLabServer(("127.0.0.1", args.port), None)
+    except OSError as exc:
+        if _focus_existing_instance(args.port):
+            return
+        logging.exception("Could not bind the local interface")
+        _show_startup_error(f"Could not start on 127.0.0.1:{args.port}: {exc}")
+        return
+    try:
+        server.bridge = DeviceBridge()
+    except Exception as exc:
         server.server_close()
-        bridge.close()
+        logging.exception("Could not start the device service")
+        _show_startup_error(f"Location Lab could not start its device service: {exc}")
+        return
+
+    logging.info("Location Lab is running at http://127.0.0.1:%s/", server.server_port)
+    logging.info("Device commands stay on this PC and its USB-connected device.")
+    server_thread = threading.Thread(
+        target=server.serve_forever,
+        kwargs={"poll_interval": 0.4},
+        name="location-http",
+        daemon=True,
+    )
+    server_thread.start()
+    try:
+        if args.no_browser:
+            server_thread.join()
+        elif not _run_native_window(server):
+            if sys.platform == "win32":
+                _show_startup_error("Location Lab could not open its app window. Install or update the Microsoft WebView2 Runtime.")
+            else:
+                logging.info("Opening the browser fallback")
+                server.focus_window = lambda: webbrowser.open(f"http://127.0.0.1:{server.server_port}/")
+                _open_browser(server.server_port)
+                server_thread.join()
+    except KeyboardInterrupt:
+        logging.info("Stopping Location Lab; a simulated location may remain set")
+    finally:
+        if server_thread.is_alive():
+            server.shutdown()
+        server.server_close()
+        server.bridge.close()
 
 
 if __name__ == "__main__":

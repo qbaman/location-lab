@@ -13,6 +13,7 @@ asn1==2.8.0
 asttokens==3.0.2
 av==19.1.0; sys_platform != "darwin"
 backports.zstd==1.9.0
+bottle==0.13.5
 bpylist2==4.1.1
 bytestruct==0.3.0
 certifi==2026.11.20
@@ -20,6 +21,7 @@ cffi==2.1.1
 chardet==7.7.0
 charset-normalizer==3.5.3
 click==8.5.1
+clr_loader==0.3.1; sys_platform == "win32"
 colorama==0.4.6
 construct==2.10.70
 cryptography==51.0.1
@@ -53,6 +55,7 @@ pmd-net-addr==0.0.3
 pmd-net-proto==0.0.3
 pmd-pytcp==0.3.9
 prompt_toolkit==3.0.53
+proxy_tools==0.1.0
 psutil==7.2.2
 pexpect==4.9.0; sys_platform != "win32"
 ptyprocess==0.7.0; sys_platform != "win32"
@@ -60,6 +63,12 @@ pure_eval==0.2.4
 pycparser==3.12
 pycrashreport==2.13.0
 pycryptodome==4.8.0
+pyobjc-core==13.1; sys_platform == "darwin"
+pyobjc-framework-Cocoa==13.1; sys_platform == "darwin"
+pyobjc-framework-Quartz==13.1; sys_platform == "darwin"
+pyobjc-framework-security==13.1; sys_platform == "darwin"
+pyobjc-framework-UniformTypeIdentifiers==13.1; sys_platform == "darwin"
+pyobjc-framework-WebKit==13.1; sys_platform == "darwin"
 pydantic==2.14.4
 pydantic_core==2.50.5
 Pygments==2.21.0
@@ -72,8 +81,10 @@ pymobiledevice3==11.77.4
 python-dateutil==4.0.0
 python-dotenv==1.2.4
 python-pcapng==2.1.1
+pythonnet==3.2.1; sys_platform == "win32"
 pytun-pmd3==3.0.3
 pywin32==312; sys_platform == "win32"
+pywebview==6.2.1
 qh3==1.9.4
 questionary==2.1.1
 remotezip2==0.0.2

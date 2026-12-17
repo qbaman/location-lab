@@ -11,6 +11,7 @@ requires-python = ">=3.12,<3.14"
 license = "GPL-3.0-or-later"
 dependencies = [
     "pymobiledevice3==11.77.4",
+    "pywebview==6.2.1",
 ]
 
 [project.scripts]
