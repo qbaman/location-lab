@@ -1,73 +1,113 @@
 # Location Lab by Aman
 
-**A local-first desktop companion for iPhone and iPad location simulation during app development.**
+**Plug your iPhone into your computer, pick a place on a map, and your phone thinks it's there.**
 
-Location Lab gives you a map and simple controls on the computer connected to your device. The first build targets Windows; macOS and Linux launch support is being prepared. Connect one trusted iPhone or iPad over USB, then use Apple's developer location service to set a test point or play back a route. It does not rewrite GPS hardware, carrier location, or network location.
+Location Lab is a free tool that changes where your iPhone or iPad *thinks* it is. It works with Apple Maps, Snap Maps and other apps that use your device's location. You can set one place, or draw a route and your phone "moves" along it. Stop any time to go back to your real GPS.
 
-[Project site](https://qbaman.github.io/location-lab/) · [FAQ](docs/FAQ.md) · [Roadmap](docs/roadmap.md) · [Releases](https://github.com/qbaman/location-lab/releases) · [Report an issue](https://github.com/qbaman/location-lab/issues)
+It runs on your own computer — Windows, Mac or Linux. Nothing is uploaded anywhere: your computer talks to your phone over a USB cable, using Apple's own developer location feature.
 
-## Project status
-
-This is an early, source-first project. The current build has a local map, coordinate entry, USB device discovery, set and clear controls, and route playback. Route playback currently moves in straight segments between selected stops. Walking and driving routes that follow streets are a planned improvement. Operation still needs validation across physical devices and iOS/iPadOS versions.
+> ⚠️ **Before you start, please read this bit:**
+> - You need to turn on **Developer Mode** on your iPhone. This lowers your phone's security a little, so turn it off again when you're done. A spare phone is safest.
+> - Your phone will ask you to tap **"Trust This Computer"**. That gives the computer wide access to the phone, so only ever do this on your own computer.
+> - If the cable comes out while a fake location is set, the fake location can stick. Plug back in and press **Stop simulation & restore GPS**.
+> - Some apps ban fake locations. Games, dating apps and similar may detect it and suspend your account. Use it at your own risk.
+> - This is for testing and development. Don't use it to mislead emergency services or break another service's rules.
 
 ## What you need
 
-- Windows 10 or 11, macOS, or Linux (Windows is the initial validated host; see [platform support](docs/platform-support.md))
-- Python 3.12 (`python` or the `py` launcher)
-- Git
-- Windows: Apple's [iTunes for Windows installer](https://www.apple.com/itunes/download/win64) or Apple Devices app, which provides USB device support
-- Linux: `usbmuxd` and permission to access the USB device
-- macOS: USB device pairing and trust
-- iPhone or iPad on iOS/iPadOS 17.4 or later, a USB data cable, device pairing, and Developer Mode enabled
+- A **Windows PC, Mac or Linux computer**
+- An **iPhone or iPad on iOS/iPadOS 17.4 or newer**
+- A **USB cable** that can transfer data (the one that came with your phone is fine)
+- **Python 3.12** — free from [python.org](https://www.python.org/downloads/) if you don't have it. On Windows, tick **"Add python.exe to PATH"** during install.
+- **Windows only:** Apple's [iTunes for Windows](https://www.apple.com/itunes/download/win64) or the Apple Devices app, so Windows can talk to your iPhone over USB.
+- **Linux only:** `usbmuxd` installed, and permission to access USB devices.
 
-The USB bridge uses [`pymobiledevice3`](https://github.com/doronz88/pymobiledevice3) 11.77.4, installed into this project's private `.venv` from PyPI. Its source and license are public. Location Lab is licensed under GPL-3.0-or-later.
+That's it. Everything else installs itself the first time you run it.
 
-## Start Location Lab
+## Set it up (5 minutes, one time only)
 
-Clone the repository. On Windows, open PowerShell in the project folder and run:
+### 1. Download Location Lab
+
+Easiest way, no coding tools needed:
+
+1. On this GitHub page, click the green **Code** button, then **Download ZIP**.
+2. Unzip it somewhere easy to find, like your Desktop or Documents.
+
+Already use Git? This works too:
+
+```sh
+git clone https://github.com/qbaman/location-lab.git
+```
+
+### 2. Get your iPhone ready
+
+1. Plug your iPhone into your computer with the USB cable and unlock it.
+2. If your phone asks, tap **Trust This Computer** and enter your passcode. (Only on your own computer — see the warning above.)
+3. On your iPhone, go to **Settings → Privacy & Security → Developer Mode** and turn it on. Your phone will restart and ask you to confirm — tap **Enable**.
+4. Plug the phone back in after it restarts, unlock it, and tap **Trust** again if asked.
+
+### 3. Start Location Lab
+
+Open the Location Lab folder you unzipped, then:
+
+**On Windows:** right-click inside the folder and choose **Open in Terminal** (or open PowerShell and `cd` into the folder), then run:
 
 ```powershell
 .\run.ps1
 ```
 
-On macOS or Linux, open a terminal in the project folder and run:
+**On Mac or Linux:** open Terminal, type `cd ` (with a space), drag the Location Lab folder into the Terminal window, press Enter, then run:
 
 ```sh
 bash ./run.sh
 ```
 
-Each launcher creates a local virtual environment and installs the pinned packages listed in [requirements-lock.txt](requirements-lock.txt). The app opens at `http://127.0.0.1:8765`. Keep its terminal window open while using Location Lab; press Ctrl+C there to stop it.
+The first run takes a minute or two — it sets up its own private workspace and downloads the exact pinned packages it needs, including the Mac-specific ones on macOS. After that, starting it is quick.
 
-Unlock and pair your device, then enable **Settings → Privacy & Security → Developer Mode**. The device may restart and ask you to confirm **Enable**. Reconnect it and accept **Trust This Computer** if asked. Apple notes that Developer Mode reduces some device security protections; use a device you control for development.
+When it's ready, Location Lab opens in your web browser at `http://127.0.0.1:8765`. That address is just your own computer — nobody else can see it.
 
-## Use the app
+**Keep the terminal window open while you use Location Lab.** To stop it, press **Ctrl+C** in that window.
 
-- Search for a place or address and select a match, click the map, or enter coordinates. In Single point mode, a search result becomes the destination.
-- Use **Set device location** to start simulation and **Stop simulation & restore GPS** to clear it.
-- Scroll over a map feature to zoom around it. **Current location** shows the active simulated position. For a real position, copy the coordinates of your location pin from Maps on the device and paste them into the dialog.
-- Choose **Route** and click the map to add stops. Set a movement speed and play the route.
-- Open **Simulation history** to review recent locations sent by Location Lab. It is stored in the current browser only and can be cleared in the interface.
+## Use it
 
-Route playback moves in straight lines between stops. Road-following is planned for a future version.
+1. **Pick a place.** Search for a town or address, click anywhere on the map, or type coordinates in.
+2. Press **Set device location**. Your iPhone now thinks it's there — open Apple Maps or Snap Maps and check.
+3. **Want to "travel"?** Choose **Route**, click the map to add stops, set a speed, and press play. Your phone moves along the route. (Routes currently move in straight lines between stops; following real roads is planned.)
+4. **Done?** Press **Stop simulation & restore GPS** and your phone goes back to its real location.
+
+Handy extras:
+
+- **Current location** shows the fake position that's currently set.
+- **Simulation history** lists recent places you've sent. It's stored only in your browser and you can clear it any time.
+- Scroll on the map to zoom in and out.
+
+## If something goes wrong
+
+- **"Python 3.12 is required"** — install Python 3.12 from [python.org](https://www.python.org/downloads/), then run the start command again. On Windows, make sure you ticked "Add python.exe to PATH".
+- **Your phone doesn't show up** — unlock it, check the cable (some cables only charge), tap **Trust This Computer** if asked, and confirm Developer Mode is still on in **Settings → Privacy & Security**.
+- **The fake location is stuck** — plug the phone back in, start Location Lab, and press **Stop simulation & restore GPS**.
+- **An app still shows your real location** — some apps detect simulated locations or use other signals. Location Lab can't force every app to believe it.
+- **Still stuck?** [Open an issue](https://github.com/qbaman/location-lab/issues) and say what computer and iPhone you're using and what happened.
+
+## Project status
+
+This is an early, source-first project — there's no installer yet, you run it from the downloaded folder as above. Windows is the main tested platform; Mac and Linux launchers are included and the dependency list is pinned for each platform, but they still need more real-device testing. If you try it on a Mac, feedback is very welcome.
+
+Current features: local map with place search, coordinate entry, USB device detection, set/clear location, route playback, and simulation history. Road-following routes are a planned improvement — see the [roadmap](docs/roadmap.md) and [FAQ](docs/FAQ.md).
 
 ## Privacy and map data
 
-The companion server listens only on `127.0.0.1`. Location commands go from the browser to that local server and then over USB to the device; there is no Location Lab cloud service. Simulation history is held in this browser's local storage and contains only locations sent through the app. Location Lab does not continuously read real GPS history.
+Location Lab only ever talks to your own computer (`127.0.0.1`) and your phone over USB. There is no Location Lab cloud service, no account, and it does not read or upload your real GPS history. Simulation history is kept in your browser's local storage only.
 
-The browser loads visible tiles from OpenStreetMap. Pressing **Search** sends your text to Photon by komoot. Each service sees your public IP address. See [map and privacy details](docs/map-and-privacy.md).
+The map itself loads tiles from OpenStreetMap, and place search sends your search text to Photon by komoot — those services see your public IP address, like any website. See [map and privacy details](docs/map-and-privacy.md).
 
-## Limitations
+## For developers
 
-- The initial device bridge targets iOS/iPadOS 17.4 or later. The device must remain connected over USB with Developer Mode and pairing enabled. See [host platform support](docs/platform-support.md) for OS-specific setup and validation status.
-- Apps may detect developer simulation or use independent location signals, so a simulated position is not guaranteed to affect every app.
-- A normal app exit attempts to clear simulation. If the device disconnects or the PC loses power, reconnect and use the restore control if needed.
-- Simulated location is for development and testing. Do not use it to mislead emergency services or bypass another service's rules.
-
-## Contributing and releases
-
-Read the [FAQ](docs/FAQ.md), [roadmap](docs/roadmap.md), and [license](LICENSE). Bug reports and focused contributions are welcome through [GitHub Issues](https://github.com/qbaman/location-lab/issues) and pull requests. Tagged builds will appear on the [Releases page](https://github.com/qbaman/location-lab/releases) once an alpha build is ready to share.
+- The USB bridge uses [`pymobiledevice3`](https://github.com/doronz88/pymobiledevice3) 11.77.4, installed into the project's private `.venv` from PyPI at the exact versions pinned in [requirements-lock.txt](requirements-lock.txt), with platform markers so each OS gets the right packages.
+- It uses Apple's developer location service. It does not rewrite GPS hardware, carrier location, or network location.
+- Platform details: [host platform support](docs/platform-support.md).
+- Bug reports and focused contributions are welcome through [GitHub Issues](https://github.com/qbaman/location-lab/issues) and pull requests. Tagged builds will appear on the [Releases page](https://github.com/qbaman/location-lab/releases) once an alpha build is ready to share.
 
 ## Credits
 
-Made by **Aman**. Location Lab is licensed under [GPL-3.0-or-later](LICENSE). See [NOTICE](NOTICE) for third-party notices. Map data © OpenStreetMap contributors.
-
+Made by **Aman** — [qbaman.xyz](https://qbaman.xyz). Location Lab is licensed under [GPL-3.0-or-later](LICENSE). See [NOTICE](NOTICE) for third-party notices. Map data © OpenStreetMap contributors.
