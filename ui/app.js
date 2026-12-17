@@ -11,13 +11,15 @@
     'pointControls', 'routeControls', 'routeCount', 'routeHint', 'undoStopButton', 'speedInput',
     'speedValue', 'routeDistance', 'routeDuration', 'startRouteButton', 'routeButtonText',
     'clearRouteButton', 'clearRouteSimulationButton', 'zoomIn', 'zoomOut', 'recenterButton', 'toast',
+    'toastMessage', 'toastCopyDetails', 'toastDismiss',
     'mapSubheading', 'historyList', 'historyCount', 'clearHistoryButton',
     'placeSearch', 'placeQuery', 'searchFeedback', 'searchResults', 'currentLocationButton',
     'devicePosition', 'locationDialog', 'importPosition', 'deviceCoordinates', 'coordinateError', 'dismissLocation',
     'simulationStatus', 'activeClearButton', 'exitButton', 'exitDialog', 'clearAndExitButton',
     'keepAndExitButton', 'cancelExitButton', 'favouriteName', 'saveFavouriteButton',
     'favouriteSelection', 'favouritesPanel', 'favouritesCount', 'favouritesList',
-    'recentsPanel', 'recentsCount', 'recentsList', 'clearRecentsButton'
+    'recentsPanel', 'recentsCount', 'recentsList', 'clearRecentsButton',
+    'logFilePath', 'copyLogPathButton'
   ].map((id) => [id, document.getElementById(id)]));
 
   const HISTORY_KEY = 'location-lab-simulation-history-v1';
@@ -44,6 +46,9 @@
     exitConfirmed: false,
     tileGeneration: 0,
     toastTimer: null,
+    toastDetails: '',
+    toastError: false,
+    lastDeviceIssue: null,
     history: readHistory(),
     favourites: readFavourites(),
     recents: readRecents()
@@ -264,6 +269,7 @@
   }
 
   function updateDevice(device) {
+    const wasConnected = Boolean(state.device.connected);
     const wasSimulating = Boolean(state.device.simulation_active);
     state.device = device || { connected: false, simulation_active: false };
     if (state.device.simulation_active && !wasSimulating) state.exitConfirmed = false;
@@ -281,6 +287,30 @@
     elements.activeClearButton.hidden = !state.device.simulation_active;
     elements.activeClearButton.disabled = !state.device.connected || state.routeRunning;
     updateControls();
+
+    if (wasConnected && !state.device.connected) {
+      state.lastDeviceIssue = null;
+      showToast(
+        'Device disconnected. Reconnect and unlock it. If the simulated location remains set, clear it after reconnecting or restart the iPhone.',
+        true,
+        state.device.diagnostic || state.device.detail || 'The USB device connection was lost.'
+      );
+    } else if (!wasConnected && state.device.connected) {
+      state.lastDeviceIssue = null;
+      showToast('Device connected and ready.');
+    } else if (['needs-setup', 'usbmux-unavailable', 'setup'].includes(state.device.state)) {
+      const issueKey = `${state.device.state}|${state.device.detail}|${state.device.diagnostic || ''}`;
+      if (issueKey !== state.lastDeviceIssue) {
+        state.lastDeviceIssue = issueKey;
+        showToast(
+          `${state.device.label || 'Device problem'}. ${state.device.detail || 'Reconnect the device and try again.'}`,
+          true,
+          state.device.diagnostic || state.device.detail || state.device.label
+        );
+      }
+    } else if (state.device.connected || ['connecting', 'searching'].includes(state.device.state)) {
+      state.lastDeviceIssue = null;
+    }
   }
 
   function updateControls() {
@@ -299,16 +329,36 @@
       const response = await fetch('/api/status', { cache: 'no-store' });
       const data = await response.json();
       updateDevice(data.device);
-    } catch {
+    } catch (error) {
       updateDevice({
         state: 'offline',
         label: 'Local companion not running',
         detail: 'Restart Location Lab from the PC.',
         connected: false,
         simulation_active: Boolean(state.device.simulation_active),
-        simulated_point: state.device.simulated_point
+        simulated_point: state.device.simulated_point,
+        diagnostic: error.message
       });
     }
+  }
+
+  async function refreshAppInfo() {
+    try {
+      const response = await fetch('/api/info', { cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || 'The log file location is unavailable.');
+      elements.logFilePath.textContent = data.log_file;
+      elements.copyLogPathButton.disabled = false;
+    } catch (error) {
+      elements.logFilePath.textContent = 'Unavailable';
+      showErrorToast(error, 'The log file location could not be loaded.');
+    }
+  }
+
+  function showErrorToast(error, fallback = 'Location Lab encountered a problem.') {
+    const message = error?.message || fallback;
+    const details = error?.details || error?.stack || message;
+    showToast(message, true, details);
   }
 
   async function sendLocation(point, source = 'Single point', forceHistory = true) {
@@ -318,7 +368,11 @@
       body: JSON.stringify(point)
     });
     const data = await response.json();
-    if (!response.ok || !data.ok) throw new Error(data.error || 'The location could not be sent.');
+    if (!response.ok || !data.ok) {
+      const error = new Error(data.error || 'The location could not be sent.');
+      error.details = data.details || error.message;
+      throw error;
+    }
     recordHistory(point, source, forceHistory);
     await refreshDevice();
   }
@@ -516,7 +570,7 @@
       recordRecent(point, label);
       showToast('Device location updated. Clear the simulation to restore GPS.');
     } catch (error) {
-      showToast(error.message, true);
+      showErrorToast(error);
       await refreshDevice();
     }
   }
@@ -550,16 +604,52 @@
       body: '{}'
     });
     const data = await response.json();
-    if (!response.ok || !data.ok) throw new Error(data.error || 'The simulation could not be stopped.');
+    if (!response.ok || !data.ok) {
+      const error = new Error(data.error || 'The simulation could not be stopped.');
+      error.details = data.details || error.message;
+      throw error;
+    }
     await refreshDevice();
   }
 
-  function showToast(message, isError = false) {
-    elements.toast.textContent = message;
+  function showToast(message, isError = false, details = '') {
+    if (state.toastError && !isError) return;
+    elements.toastMessage.textContent = message;
     elements.toast.classList.toggle('error', isError);
+    elements.toast.setAttribute('role', isError ? 'alert' : 'status');
+    elements.toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+    elements.toast.setAttribute('aria-hidden', 'false');
+    elements.toastCopyDetails.hidden = !isError;
+    elements.toastDismiss.hidden = !isError;
     elements.toast.classList.add('visible');
+    state.toastError = isError;
+    state.toastDetails = isError ? (details || message) : '';
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => elements.toast.classList.remove('visible'), 3600);
+    state.toastTimer = isError
+      ? null
+      : setTimeout(() => {
+        elements.toast.classList.remove('visible');
+        elements.toast.setAttribute('aria-hidden', 'true');
+      }, 4500);
+  }
+
+  async function copyText(text, button, defaultLabel) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (error) {
+      const temporary = document.createElement('textarea');
+      temporary.value = text;
+      temporary.setAttribute('readonly', '');
+      temporary.style.position = 'fixed';
+      temporary.style.opacity = '0';
+      document.body.append(temporary);
+      temporary.select();
+      const copied = document.execCommand('copy');
+      temporary.remove();
+      if (!copied) throw error;
+    }
+    button.textContent = 'Copied';
+    setTimeout(() => { button.textContent = defaultLabel; }, 1600);
   }
 
   async function setSelectedLocation() {
@@ -571,7 +661,7 @@
       recordRecent(state.point, state.pointLabel);
       showToast('Device location updated. Clear the simulation to restore GPS.');
     } catch (error) {
-      showToast(error.message, true);
+      showErrorToast(error);
       await refreshDevice();
     }
   }
@@ -581,7 +671,7 @@
       await clearSimulation();
       showToast('Simulation stopped. The device has returned to real GPS.');
     } catch (error) {
-      showToast(error.message, true);
+      showErrorToast(error);
       await refreshDevice();
     }
   }
@@ -589,16 +679,28 @@
   function closeAfterExit(message) {
     state.exitConfirmed = true;
     showToast(message);
-    setTimeout(() => window.close(), 1200);
+    setTimeout(async () => {
+      try {
+        if (window.pywebview?.api) await window.pywebview.api.confirm_exit();
+        window.close();
+      } catch (error) {
+        showErrorToast(error, 'Location Lab could not close safely.');
+      }
+    }, 1200);
   }
 
-  function requestExit() {
-    if (!state.device.simulation_active) {
+  async function requestExit(forceActive = false) {
+    if (!forceActive) await refreshDevice();
+    if (!forceActive && !state.device.simulation_active) {
       closeAfterExit('No simulated location is active. You can close this tab.');
       return;
     }
     if (!elements.exitDialog.open) elements.exitDialog.showModal();
   }
+
+  window.locationLab = {
+    requestExitFromHost: () => requestExit(true)
+  };
 
   async function clearAndExit() {
     elements.clearAndExitButton.disabled = true;
@@ -612,7 +714,7 @@
       elements.exitDialog.close();
       closeAfterExit('Location cleared — safe to close');
     } catch (error) {
-      showToast(error.message, true);
+      showErrorToast(error);
       await refreshDevice();
     } finally {
       elements.clearAndExitButton.disabled = false;
@@ -719,7 +821,7 @@
         await clearSimulation();
         showToast('Route stopped. The device has returned to real GPS.');
       } catch (error) {
-        showToast(error.message, true);
+        showErrorToast(error);
       } finally {
         state.routeRunning = false;
         state.routePosition = state.route[0] || null;
@@ -742,6 +844,7 @@
     try {
       state.routePosition = points[0];
       await sendLocation(points[0], 'Route', true);
+      showToast('Route started. The simulated location is moving along your route.');
       for (let segment = 1; segment < points.length && !state.routeCancelled; segment += 1) {
         const from = points[segment - 1];
         const to = points[segment];
@@ -772,7 +875,7 @@
         showToast('Route complete. The simulated location remains at the final stop.');
       }
     } catch (error) {
-      showToast(error.message, true);
+      showErrorToast(error);
       await refreshDevice();
     } finally {
       state.routeRunning = false;
@@ -920,10 +1023,31 @@
   elements.clearLocationButton.addEventListener('click', stopAndRestore);
   elements.activeClearButton.addEventListener('click', stopAndRestore);
   elements.clearRouteSimulationButton.addEventListener('click', stopAndRestore);
-  elements.exitButton.addEventListener('click', requestExit);
+  elements.exitButton.addEventListener('click', () => requestExit());
   elements.clearAndExitButton.addEventListener('click', clearAndExit);
   elements.keepAndExitButton.addEventListener('click', keepAndExit);
   elements.cancelExitButton.addEventListener('click', () => elements.exitDialog.close());
+  elements.toastDismiss.addEventListener('click', () => {
+    clearTimeout(state.toastTimer);
+    state.toastError = false;
+    state.toastDetails = '';
+    elements.toast.classList.remove('visible');
+    elements.toast.setAttribute('aria-hidden', 'true');
+  });
+  elements.toastCopyDetails.addEventListener('click', async () => {
+    try {
+      await copyText(state.toastDetails, elements.toastCopyDetails, 'Copy details');
+    } catch (error) {
+      showErrorToast(error, 'Technical details could not be copied.');
+    }
+  });
+  elements.copyLogPathButton.addEventListener('click', async () => {
+    try {
+      await copyText(elements.logFilePath.textContent, elements.copyLogPathButton, 'Copy path');
+    } catch (error) {
+      showErrorToast(error, 'The log file path could not be copied.');
+    }
+  });
   elements.startRouteButton.addEventListener('click', playRoute);
   elements.clearHistoryButton.addEventListener('click', clearHistory);
   elements.saveFavouriteButton.addEventListener('click', saveFavourite);
@@ -970,6 +1094,7 @@
   renderRecents();
   renderSummary();
   renderMap();
+  refreshAppInfo();
   refreshDevice();
   setInterval(refreshDevice, 2500);
 })();

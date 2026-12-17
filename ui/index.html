@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7f8">
   <title>Location Lab</title>
-  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/x-icon" sizes="any" href="/favicon.ico?v=0.3.0">
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/theme.css">
@@ -161,6 +161,7 @@
         </details>
         <div class="privacy-card"><div class="privacy-icon" aria-hidden="true">⌂</div><div><strong>Local by design</strong><p>Device commands stay on this computer and USB connection. OpenStreetMap supplies map tiles. Photon receives searches you submit.</p></div></div>
         <div class="device-footnote"><span class="tiny-shield" aria-hidden="true">◇</span><span>Use your own test device. A simulated location can remain after Location Lab closes.</span></div>
+        <div class="app-log-path"><span>Log file</span><code id="logFilePath">Loading…</code><button class="text-button" id="copyLogPathButton" type="button" disabled>Copy path</button></div>
       </aside>
     </main>
     <dialog class="location-dialog exit-dialog" id="exitDialog" aria-labelledby="exitDialogTitle">
@@ -182,7 +183,13 @@
         <div class="dialog-actions"><button class="secondary-button" id="dismissLocation" type="button">Cancel</button><button class="primary-button" type="submit">Show on map</button></div>
       </form>
     </dialog>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true">
+      <p class="toast-message" id="toastMessage"></p>
+      <div class="toast-actions">
+        <button class="toast-action" id="toastCopyDetails" type="button" hidden>Copy details</button>
+        <button class="toast-action" id="toastDismiss" type="button" hidden>Dismiss</button>
+      </div>
+    </div>
   </div>
 </body>
 </html>

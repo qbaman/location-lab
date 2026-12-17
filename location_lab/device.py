@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import threading
 import time
@@ -16,6 +17,13 @@ class DeviceStatus:
     label: str = "Checking for a device"
     detail: str = "Looking for an iPhone or iPad over USB."
     connected: bool = False
+    diagnostic: str | None = None
+
+
+class DeviceOperationError(RuntimeError):
+    def __init__(self, message: str, details: str) -> None:
+        super().__init__(message)
+        self.details = details
 
 
 class DeviceBridge:
@@ -50,6 +58,7 @@ class DeviceBridge:
             "label": status.label,
             "detail": status.detail,
             "connected": status.connected,
+            "diagnostic": status.diagnostic,
             "simulation_active": point is not None,
             "simulated_point": {"latitude": point[0], "longitude": point[1]} if point is not None else None,
         }
@@ -74,9 +83,16 @@ class DeviceBridge:
             loop.call_soon_threadsafe(loop.stop)
         self._thread.join(timeout=6)
 
-    def _set_status(self, state: str, label: str, detail: str, connected: bool = False) -> None:
+    def _set_status(
+        self,
+        state: str,
+        label: str,
+        detail: str,
+        connected: bool = False,
+        diagnostic: str | None = None,
+    ) -> None:
         with self._status_lock:
-            self._status = DeviceStatus(state, label, detail, connected)
+            self._status = DeviceStatus(state, label, detail, connected, diagnostic)
 
     def _submit(self, coroutine: Any) -> None:
         loop = self._loop
@@ -150,15 +166,17 @@ class DeviceBridge:
                     except Exception as exc:
                         await self._close_session()
                         self._device_id = device.serial
-                        print(
-                            f"[location-lab] Developer-service connection failed "
-                            f"({type(exc).__name__}): {_diagnostic_message(exc, device.serial)}",
-                            flush=True,
+                        diagnostic = _diagnostic_message(exc, device.serial)
+                        logging.error(
+                            "Developer-service connection failed (%s): %s",
+                            type(exc).__name__,
+                            diagnostic,
                         )
                         self._set_status(
                             "needs-setup",
                             "Device found, developer service unavailable",
                             _friendly_device_error(exc),
+                            diagnostic=diagnostic,
                         )
                         self._last_error_at = time.monotonic()
                 if self._location is not None and device is not None:
@@ -171,7 +189,8 @@ class DeviceBridge:
                         f"Developer location service connected ({self._rsd.product_version}).",
                         True,
                     )
-            except Exception:
+            except Exception as exc:
+                diagnostic = _diagnostic_message(exc, self._device_id or "")
                 if self._location is not None:
                     await self._close_session()
                 self._device_id = None
@@ -179,6 +198,7 @@ class DeviceBridge:
                     "usbmux-unavailable",
                     "Waiting for Apple device support",
                     "Install or update Apple Devices for Windows, reconnect the cable, and unlock the device.",
+                    diagnostic=diagnostic,
                 )
             await asyncio.sleep(4 if time.monotonic() - self._last_error_at > 4 else 8)
         await self._close_session()
@@ -192,8 +212,14 @@ class DeviceBridge:
                 self._simulated_point = (latitude, longitude)
         except Exception as exc:
             await self._close_session()
-            self._set_status("needs-setup", "Device connection interrupted", _friendly_device_error(exc))
-            raise RuntimeError(_friendly_device_error(exc)) from exc
+            diagnostic = _diagnostic_message(exc, self._device_id or "")
+            self._set_status(
+                "needs-setup",
+                "Device connection interrupted",
+                _friendly_device_error(exc),
+                diagnostic=diagnostic,
+            )
+            raise DeviceOperationError(_friendly_device_error(exc), diagnostic) from exc
 
     async def _clear_location(self) -> None:
         if self._location is None:
@@ -204,8 +230,14 @@ class DeviceBridge:
                 self._simulated_point = None
         except Exception as exc:
             await self._close_session()
-            self._set_status("needs-setup", "Device connection interrupted", _friendly_device_error(exc))
-            raise RuntimeError(_friendly_device_error(exc)) from exc
+            diagnostic = _diagnostic_message(exc, self._device_id or "")
+            self._set_status(
+                "needs-setup",
+                "Device connection interrupted",
+                _friendly_device_error(exc),
+                diagnostic=diagnostic,
+            )
+            raise DeviceOperationError(_friendly_device_error(exc), diagnostic) from exc
 
     async def _close_session(self) -> None:
         for resource in (self._location, self._dvt, self._rsd_tunnel):
@@ -252,8 +284,10 @@ def _friendly_device_error(error: Exception) -> str:
 
 
 def _diagnostic_message(error: Exception, device_id: str) -> str:
-    message = str(error).replace(device_id, "[device-id]")
+    message = str(error)
+    if device_id:
+        message = message.replace(device_id, "[device-id]")
     message = re.sub(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{16}\b|\b[0-9a-f]{40}\b", "[device-id]", message)
     message = re.sub(r"(?i)C:\\Users\\[^\\\s]+", "[user-path]", message)
-    return message[:320] or "No additional details."
+    return message or "No additional details."
 
