@@ -6,6 +6,12 @@ Location Lab is a free tool that changes where your iPhone or iPad *thinks* it i
 
 It runs on your own computer — Windows, Mac or Linux. Nothing is uploaded anywhere: your computer talks to your phone over a USB cable, using Apple's own developer location feature.
 
+## Download
+
+**Windows:** Download the latest `LocationLab-Windows-vX.Y.Z.zip` from the [GitHub Releases page](https://github.com/qbaman/location-lab/releases), extract the whole folder, and double-click `LocationLab.exe`. Python is not required. If Windows SmartScreen appears, choose **More info → Run anyway**. Windows also needs the Apple Devices app or iTunes installed for the USB driver, and Developer Mode enabled on your iPhone.
+
+**Mac and Linux:** Use the existing terminal setup below. It runs from source and requires Python 3.12.
+
 > ⚠️ **Before you start, please read this bit:**
 > - You need to turn on **Developer Mode** on your iPhone. This lowers your phone's security a little, so turn it off again when you're done. A spare phone is safest.
 > - Your phone will ask you to tap **"Trust This Computer"**. That gives the computer wide access to the phone, so only ever do this on your own computer.
@@ -18,17 +24,17 @@ It runs on your own computer — Windows, Mac or Linux. Nothing is uploaded anyw
 - A **Windows PC, Mac or Linux computer**
 - An **iPhone or iPad on iOS/iPadOS 17.4 or newer**
 - A **USB cable** that can transfer data (the one that came with your phone is fine)
-- **Python 3.12** — free from [python.org](https://www.python.org/downloads/) if you don't have it. On Windows, tick **"Add python.exe to PATH"** during install.
+- **Python 3.12** for running from source — free from [python.org](https://www.python.org/downloads/) if you don't have it. On Windows, tick **"Add python.exe to PATH"** during install.
 - **Windows only:** Apple's [iTunes for Windows](https://www.apple.com/itunes/download/win64) or the Apple Devices app, so Windows can talk to your iPhone over USB.
 - **Linux only:** `usbmuxd` installed, and permission to access USB devices.
 
-That's it. Everything else installs itself the first time you run it.
+The ready-to-run Windows release does not need Python. For source runs, everything else installs itself the first time you launch it.
 
-## Set it up (5 minutes, one time only)
+## Set it up from source (Mac/Linux or Windows)
 
-### 1. Download Location Lab
+### 1. Download the source
 
-Easiest way, no coding tools needed:
+If you are using the Windows release above, skip this section. Otherwise:
 
 1. On this GitHub page, click the green **Code** button, then **Download ZIP**.
 2. Unzip it somewhere easy to find, like your Desktop or Documents.
@@ -91,7 +97,7 @@ Handy extras:
 
 ## Project status
 
-This is an early, source-first project — there's no installer yet, you run it from the downloaded folder as above. Windows is the main tested platform; Mac and Linux launchers are included and the dependency list is pinned for each platform, but they still need more real-device testing. If you try it on a Mac, feedback is very welcome.
+This is an early project — Windows portable builds are available on the [Releases page](https://github.com/qbaman/location-lab/releases); Mac and Linux still run from source using the launchers above. Windows is the main tested platform; Mac and Linux still need more real-device testing. If you try it on a Mac, feedback is very welcome.
 
 Current features: local map with place search, coordinate entry, USB device detection, set/clear location, route playback, and simulation history. Road-following routes are a planned improvement — see the [roadmap](docs/roadmap.md) and [FAQ](docs/FAQ.md).
 
@@ -106,7 +112,7 @@ The map itself loads tiles from OpenStreetMap, and place search sends your searc
 - The USB bridge uses [`pymobiledevice3`](https://github.com/doronz88/pymobiledevice3) 11.77.4, installed into the project's private `.venv` from PyPI at the exact versions pinned in [requirements-lock.txt](requirements-lock.txt), with platform markers so each OS gets the right packages.
 - It uses Apple's developer location service. It does not rewrite GPS hardware, carrier location, or network location.
 - Platform details: [host platform support](docs/platform-support.md).
-- Bug reports and focused contributions are welcome through [GitHub Issues](https://github.com/qbaman/location-lab/issues) and pull requests. Tagged builds will appear on the [Releases page](https://github.com/qbaman/location-lab/releases) once an alpha build is ready to share.
+- Bug reports and focused contributions are welcome through [GitHub Issues](https://github.com/qbaman/location-lab/issues) and pull requests. Windows builds are published on the [Releases page](https://github.com/qbaman/location-lab/releases).
 
 ## Credits
 
