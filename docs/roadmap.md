@@ -10,16 +10,17 @@
 - [x] Show the connected device's friendly name
 - [x] Keep a bounded, browser-local simulation history
 - [x] Search for places and addresses on the map
+- [x] Native app window with single-instance focus and safe close handling
+- [x] Favourites, recents, and the exit warning/clear dialog
+- [x] Persistent error notifications with copyable technical details
 - [ ] Validate the complete flow on a physical iPhone or iPad
 - [ ] Prepare a tagged alpha release with clear setup and troubleshooting notes
 
 ## Working on / upcoming
 
 - [ ] Road-following routes
-- [ ] A native app window
 - [ ] Improve reconnect handling using device feedback
 - [ ] A Mac release build
-- [ ] Favourites, recents, and the exit warning/clear dialog (implemented in source; mark complete when shipped)
 
 ## Later
 

@@ -2,13 +2,13 @@
 
 **Plug your iPhone into your computer, pick a place on a map, and your phone thinks it's there.**
 
-Location Lab is a free tool that changes where your iPhone or iPad *thinks* it is. It works with Apple Maps, Snap Maps and other apps that use your device's location. You can set one place, or draw a route and your phone "moves" along it. Stop any time to go back to your real GPS.
+Location Lab is a free tool that changes where your iPhone or iPad *thinks* it is. It works with Apple Maps, Snap Maps and other apps that use your device's location. You can set one place, or draw a route and your phone "moves" along it. Stop any time to go back to your real GPS. On Windows, Location Lab opens in its own app window rather than a browser tab.
 
 It runs on your own computer — Windows, Mac or Linux. Nothing is uploaded anywhere: your computer talks to your phone over a USB cable, using Apple's own developer location feature.
 
 ## Download
 
-**Windows:** Download the `LocationLab-Windows-...zip` file from [Releases](https://github.com/qbaman/location-lab/releases), extract it, and double-click `LocationLab.exe`. You do not need Python or any app dependencies.
+**Windows:** Download the `LocationLab-Windows-...zip` file from [Releases](https://github.com/qbaman/location-lab/releases), extract it, and double-click `LocationLab.exe`. You do not need Python or app packages. The app window uses Microsoft's WebView2 Runtime, which is normally already available on up-to-date Windows; if it is missing, install the free [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 You still need an iPhone or iPad on iOS/iPadOS 17.4 or newer, a USB data cable, Developer Mode enabled, and Apple's Apple Devices app or iTunes installed for the USB drivers.
 
@@ -40,7 +40,7 @@ Compare the displayed hash with the value in the matching `.sha256` file.
 - **Developer Mode** enabled on the device
 - Apple's **Apple Devices app or iTunes** installed for USB drivers
 
-The Windows ZIP already includes Location Lab. No Python or other app dependencies need to be installed.
+The Windows ZIP already includes Location Lab and its Python dependencies. No Python installation or package setup is needed. The app window uses Microsoft's WebView2 Runtime, usually already present on current Windows versions; install the free [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) only if it is missing.
 
 ### Mac and Linux
 
@@ -91,9 +91,9 @@ bash ./run.sh
 
 The first run takes a minute or two — it sets up its own private workspace and downloads the exact pinned packages it needs, including the Mac-specific ones on macOS. After that, starting it is quick.
 
-When it's ready, Location Lab opens in your web browser at `http://127.0.0.1:8765`. That address is just your own computer — nobody else can see it.
+When it's ready, Location Lab opens in its own app window. The local server still runs at `127.0.0.1:8765` on your computer, but you don't need to open a browser or enter that address. On Mac and Linux, it opens a native window when the required system webview is available and otherwise falls back to your browser.
 
-**Keep the terminal window open while you use Location Lab.** To stop the source server, press **Ctrl+C** in that window. A simulated location may remain set after the server stops.
+**Keep the terminal window open while you use Location Lab from source.** To stop the source server, press **Ctrl+C** in that window. The app log is saved at `%LOCALAPPDATA%\LocationLab\LocationLab.log` on Windows, `~/Library/Application Support/LocationLab/LocationLab.log` on macOS, and `$XDG_STATE_HOME/LocationLab/LocationLab.log` (or `~/.local/state/LocationLab/LocationLab.log`) on Linux; the full path is also shown in the app. A simulated location may remain set after the server stops.
 
 ## Use it
 

@@ -4,6 +4,8 @@ Project changes are recorded here. Tagged packages will be listed on [GitHub Rel
 
 ## Unreleased
 
+- Open Location Lab in a native pywebview window with a single-instance focus action, persistent local app storage, and a log file whose path is shown in the UI; retain a browser fallback where native webviews are unavailable.
+- Fix favicon delivery by serving the bundled ICO with an image content type and no text encoding; add persistent, readable error toasts with copyable technical details and success notifications for device and location actions.
 - Add a free Windows one-folder release build with an executable/UI smoke test and downloadable ZIP plus SHA256 checksum.
 - Fix macOS dependency lock: pin the macOS-only packages (ioregistry, apple-compress, loguru, pexpect, ptyprocess) that pip previously resolved unpinned, and stop installing `av` on macOS, where pymobiledevice3 does not require it.
 - Display the trusted device's friendly name in the connection status.
