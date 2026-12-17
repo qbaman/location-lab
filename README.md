@@ -133,6 +133,7 @@ The map itself loads tiles from OpenStreetMap, and place search sends your searc
 - The USB bridge uses [`pymobiledevice3`](https://github.com/doronz88/pymobiledevice3) 11.77.4, installed into the project's private `.venv` from PyPI at the exact versions pinned in [requirements-lock.txt](requirements-lock.txt), with platform markers so each OS gets the right packages.
 - It uses Apple's developer location service. It does not rewrite GPS hardware, carrier location, or network location.
 - Platform details: [host platform support](docs/platform-support.md).
+- Regenerate the Windows executable icon and matching favicon with `python packaging/generate_icon.py` (requires Pillow from [requirements-lock.txt](requirements-lock.txt)).
 - Bug reports and focused contributions are welcome through [GitHub Issues](https://github.com/qbaman/location-lab/issues) and pull requests. Windows builds are published on the [Releases page](https://github.com/qbaman/location-lab/releases).
 
 ## Credits

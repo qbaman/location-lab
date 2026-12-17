@@ -39,6 +39,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=True,
+    icon=str(project_root / "packaging" / "locationlab.ico"),
 )
 coll = COLLECT(
     exe,
