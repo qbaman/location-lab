@@ -3,6 +3,7 @@ annotated-doc==0.0.7
 annotated-types==0.8.0
 ansilogs==1.2.0
 anyio==4.16.0
+apple-compress==0.2.3; sys_platform == "darwin"
 apple-symbols==0.0.6
 arrow==1.4.0
 ASGIMiddlewareStaticFile==0.7.0
@@ -10,7 +11,7 @@ asgiref==3.14.0
 ASGIWebDAV==2.3.0
 asn1==2.8.0
 asttokens==3.0.2
-av==19.1.0
+av==19.1.0; sys_platform != "darwin"
 backports.zstd==1.9.0
 bpylist2==4.1.1
 bytestruct==0.3.0
@@ -33,10 +34,12 @@ h11==0.16.0
 hyperframe==6.1.0
 idna==3.22
 ifaddr==0.2.0
+ioregistry==0.0.7; sys_platform == "darwin"
 ipsw-parser==1.14.0
 ipython==9.19.1
 ipython_pygments_lexers==1.2.0
 jedi==0.20.2
+loguru==0.7.3; sys_platform == "darwin"
 lzfse==0.4.2.post1
 markdown-it-py==4.4.0
 matplotlib-inline==0.2.2
@@ -51,6 +54,8 @@ pmd-net-proto==0.0.3
 pmd-pytcp==0.3.9
 prompt_toolkit==3.0.53
 psutil==7.2.2
+pexpect==4.9.0; sys_platform != "win32"
+ptyprocess==0.7.0; sys_platform != "win32"
 pure_eval==0.2.4
 pycparser==3.12
 pycrashreport==2.13.0

@@ -4,6 +4,7 @@ Project changes are recorded here. Tagged packages will be listed on [GitHub Rel
 
 ## Unreleased
 
+- Fix macOS dependency lock: pin the macOS-only packages (ioregistry, apple-compress, loguru, pexpect, ptyprocess) that pip previously resolved unpinned, and stop installing `av` on macOS, where pymobiledevice3 does not require it.
 - Display the trusted device's friendly name in the connection status.
 - Add a browser-local simulation history with a 100-position limit and a clear control.
 - Add a macOS/Linux launch script and host support notes; Windows remains the validated host.
