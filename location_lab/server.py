@@ -6,6 +6,7 @@ import argparse
 import json
 import math
 import mimetypes
+import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,7 +18,7 @@ from .device import DeviceBridge
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-UI_ROOT = PROJECT_ROOT / "ui"
+UI_ROOT = Path(getattr(sys, "_MEIPASS", PROJECT_ROOT)) / "ui"
 MAX_REQUEST_BYTES = 8_192
 
 
