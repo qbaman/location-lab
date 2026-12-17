@@ -120,7 +120,7 @@ Handy extras:
 
 This is an early project — Windows portable builds are available on the [Releases page](https://github.com/qbaman/location-lab/releases); Mac and Linux still run from source using the launchers above. Windows is the main tested platform; Mac and Linux still need more real-device testing. If you try it on a Mac, feedback is very welcome.
 
-Current features: local map with place search, coordinate entry, USB device detection, set/clear location, route playback, and simulation history. Road-following routes are a planned improvement — see the [roadmap](docs/roadmap.md) and [FAQ](docs/FAQ.md).
+Current features: local map with place search, coordinate entry, USB device detection, set/clear location, route playback, browser-local history, favourites and recents, a native app window with safe close handling, and readable device/error notifications. Road-following routes are a planned improvement — see the [roadmap](docs/roadmap.md) and [FAQ](docs/FAQ.md).
 
 ## Privacy and map data
 

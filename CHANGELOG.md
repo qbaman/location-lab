@@ -4,9 +4,6 @@ Project changes are recorded here. Tagged packages will be listed on [GitHub Rel
 
 ## Unreleased
 
-- Set the native Windows window icon from the Location Lab ICO so the title bar, taskbar, and Alt-Tab show the brand mark.
-- Open Location Lab in a native pywebview window with a single-instance focus action, persistent local app storage, and a log file whose path is shown in the UI; retain a browser fallback where native webviews are unavailable.
-- Fix favicon delivery by serving the bundled ICO with an image content type and no text encoding; add persistent, readable error toasts with copyable technical details and success notifications for device and location actions.
 - Add a free Windows one-folder release build with an executable/UI smoke test and downloadable ZIP plus SHA256 checksum.
 - Fix macOS dependency lock: pin the macOS-only packages (ioregistry, apple-compress, loguru, pexpect, ptyprocess) that pip previously resolved unpinned, and stop installing `av` on macOS, where pymobiledevice3 does not require it.
 - Display the trusted device's friendly name in the connection status.
@@ -15,6 +12,12 @@ Project changes are recorded here. Tagged packages will be listed on [GitHub Rel
 - Add project site, setup FAQ, privacy notes, and an explicit road-aware routing milestone.
 - Search for places and addresses with Photon. Select a match to center the map.
 - Road-following for walks and drives is planned for a future version.
+
+## 0.4.0 - 2026-12-17
+
+- Open Location Lab in a native app window with single-instance focus, persistent local app storage, and a visible log-file path; retain a browser fallback where native windows are unavailable.
+- Fix favicon delivery and add persistent, readable error toasts with copyable technical details and success notifications for device and location actions.
+- Set the native Windows window icon from the Location Lab ICO so the title bar, taskbar, and Alt-Tab show the brand mark.
 
 ## 0.3.0 - 2026-12-17
 
