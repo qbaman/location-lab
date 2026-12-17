@@ -11,12 +11,18 @@
 - [x] Keep a bounded, browser-local simulation history
 - [x] Search for places and addresses on the map
 - [ ] Validate the complete flow on a physical iPhone or iPad
-- [ ] Improve reconnect handling using device feedback
 - [ ] Prepare a tagged alpha release with clear setup and troubleshooting notes
+
+## Working on / upcoming
+
+- [ ] Road-following routes
+- [ ] A native app window
+- [ ] Improve reconnect handling using device feedback
+- [ ] A Mac release build
+- [ ] Favourites, recents, and the exit warning/clear dialog (implemented in source; mark complete when shipped)
 
 ## Later
 
-- Road-aware route generation for walking and driving
 - Optional wireless control after USB pairing, if the device versions support it reliably
 - A signed Windows package and update process
 - Additional device and iOS version support where a stable developer-service path is available
