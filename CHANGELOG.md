@@ -4,6 +4,7 @@ Project changes are recorded here. Tagged packages will be listed on [GitHub Rel
 
 ## Unreleased
 
+- Set the native Windows window icon from the Location Lab ICO so the title bar, taskbar, and Alt-Tab show the brand mark.
 - Open Location Lab in a native pywebview window with a single-instance focus action, persistent local app storage, and a log file whose path is shown in the UI; retain a browser fallback where native webviews are unavailable.
 - Fix favicon delivery by serving the bundled ICO with an image content type and no text encoding; add persistent, readable error toasts with copyable technical details and success notifications for device and location actions.
 - Add a free Windows one-folder release build with an executable/UI smoke test and downloadable ZIP plus SHA256 checksum.

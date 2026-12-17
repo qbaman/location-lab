@@ -31,6 +31,8 @@ ICON_PATH = (
     else PROJECT_ROOT / "packaging" / "locationlab.ico"
 )
 MAX_REQUEST_BYTES = 8_192
+APP_USER_MODEL_ID = "LocationLab.Desktop"
+_WINDOW_ICON_HANDLES: list[int] = []
 
 
 def _data_directory() -> Path:
@@ -258,6 +260,11 @@ class WindowApi:
 
     def on_loaded(self) -> None:
         self.ui_loaded = True
+        if sys.platform == "win32":
+            try:
+                _set_windows_window_icon(self.window)
+            except Exception:
+                logging.exception("Could not apply the Location Lab window icon")
         if self.pending_exit_request:
             self._request_exit_in_ui()
 
@@ -295,6 +302,8 @@ def _run_native_window(server: LocationLabServer) -> bool:
 
     api = WindowApi(server)
     try:
+        if sys.platform == "win32":
+            _set_windows_app_user_model_id()
         window = webview.create_window(
             "Location Lab",
             f"http://127.0.0.1:{server.server_port}/",
@@ -318,6 +327,84 @@ def _run_native_window(server: LocationLabServer) -> bool:
     except Exception:
         logging.exception("Could not start the native app window")
         return False
+
+
+def _set_windows_app_user_model_id() -> None:
+    import ctypes
+
+    shell32 = ctypes.WinDLL("shell32", use_last_error=True)
+    set_app_id = shell32.SetCurrentProcessExplicitAppUserModelID
+    set_app_id.argtypes = [ctypes.c_wchar_p]
+    set_app_id.restype = ctypes.c_long
+    result = set_app_id(APP_USER_MODEL_ID)
+    if result != 0:
+        logging.error("Could not set the Windows AppUserModelID (HRESULT 0x%08X)", result & 0xFFFFFFFF)
+
+
+def _set_windows_window_icon(window: Any) -> None:
+    import ctypes
+    from ctypes import wintypes
+
+    if not ICON_PATH.is_file():
+        raise FileNotFoundError(ICON_PATH)
+    native_window = getattr(window, "native", None)
+    if native_window is None:
+        raise RuntimeError("The native app window is not available yet.")
+    hwnd = int(native_window.Handle.ToInt64())
+    if not hwnd:
+        raise RuntimeError("The native app window has no Windows handle.")
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetSystemMetrics.argtypes = [ctypes.c_int]
+    user32.GetSystemMetrics.restype = ctypes.c_int
+    user32.LoadImageW.argtypes = [
+        wintypes.HINSTANCE,
+        wintypes.LPCWSTR,
+        wintypes.UINT,
+        ctypes.c_int,
+        ctypes.c_int,
+        wintypes.UINT,
+    ]
+    user32.LoadImageW.restype = wintypes.HANDLE
+    user32.SendMessageW.argtypes = [
+        wintypes.HWND,
+        wintypes.UINT,
+        ctypes.c_size_t,
+        ctypes.c_ssize_t,
+    ]
+    user32.SendMessageW.restype = ctypes.c_ssize_t
+    user32.DestroyIcon.argtypes = [wintypes.HANDLE]
+    user32.DestroyIcon.restype = wintypes.BOOL
+
+    icon_path = str(ICON_PATH)
+    load_from_file = 0x0010
+    large_icon = user32.LoadImageW(
+        None,
+        icon_path,
+        1,
+        user32.GetSystemMetrics(11) or 32,
+        user32.GetSystemMetrics(12) or 32,
+        load_from_file,
+    )
+    small_icon = user32.LoadImageW(
+        None,
+        icon_path,
+        1,
+        user32.GetSystemMetrics(49) or 16,
+        user32.GetSystemMetrics(50) or 16,
+        load_from_file,
+    )
+    if not large_icon or not small_icon:
+        if large_icon:
+            user32.DestroyIcon(large_icon)
+        if small_icon:
+            user32.DestroyIcon(small_icon)
+        raise ctypes.WinError(ctypes.get_last_error())
+
+    user32.SendMessageW(hwnd, 0x0080, 1, large_icon)
+    user32.SendMessageW(hwnd, 0x0080, 0, small_icon)
+    _WINDOW_ICON_HANDLES.extend((large_icon, small_icon))
+    logging.info("Applied the Location Lab icon to the native window")
 
 
 def _focus_existing_instance(port: int) -> bool:
