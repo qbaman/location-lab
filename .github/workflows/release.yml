@@ -1,0 +1,110 @@
+name: Windows release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build and publish (for example v0.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolve release version
+        id: version
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $tag = $env:REF_NAME
+          if ($env:EVENT_NAME -eq "workflow_dispatch") {
+            $tag = $env:DISPATCH_TAG
+          }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "Release tag must use the vX.Y.Z format."
+          }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Install locked dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-lock.txt pyinstaller==6.16.0
+
+      - name: Build one-folder executable
+        run: pyinstaller --clean --noconfirm packaging/location_lab.spec
+
+      - name: Smoke test executable and UI
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "dist\LocationLab\LocationLab.exe"
+          $serverProcess = Start-Process -FilePath $exe -ArgumentList "--no-browser" -WorkingDirectory (Split-Path $exe) -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(30)
+            $response = $null
+            while ((Get-Date) -lt $deadline) {
+              $serverProcess.Refresh()
+              if ($serverProcess.HasExited) {
+                throw "LocationLab.exe exited before the local UI became available (exit code $($serverProcess.ExitCode))."
+              }
+              try {
+                $response = Invoke-WebRequest -Uri "http://127.0.0.1:8765/" -TimeoutSec 2 -UseBasicParsing
+                break
+              } catch {
+                Start-Sleep -Seconds 1
+              }
+            }
+            if ($null -eq $response -or $response.StatusCode -ne 200 -or $response.Content -notmatch "Location Lab") {
+              throw "LocationLab.exe did not serve the expected UI at http://127.0.0.1:8765/."
+            }
+          } finally {
+            $serverProcess.Refresh()
+            if (-not $serverProcess.HasExited) {
+              Stop-Process -Id $serverProcess.Id -Force
+            }
+          }
+
+      - name: Package zip and SHA256 checksum
+        id: package
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          $archive = "LocationLab-Windows-$env:RELEASE_TAG.zip"
+          Compress-Archive -Path "dist\LocationLab" -DestinationPath $archive
+          $checksumFile = "$archive.sha256"
+          $hash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $archive" | Set-Content -Path $checksumFile -Encoding utf8NoBOM -NoNewline
+          "archive=$archive" >> $env:GITHUB_OUTPUT
+          "checksum=$checksumFile" >> $env:GITHUB_OUTPUT
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Location Lab ${{ steps.version.outputs.tag }}
+          body: Windows one-folder build of Location Lab. Download and extract the ZIP, then run LocationLab.exe.
+          files: |
+            ${{ steps.package.outputs.archive }}
+            ${{ steps.package.outputs.checksum }}
+          fail_on_unmatched_files: true
+          token: ${{ secrets.GITHUB_TOKEN }}
