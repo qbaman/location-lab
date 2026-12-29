@@ -27,3 +27,7 @@ Apple requires a device trust relationship for USB pairing. Developer Mode appea
 The app uses Apple's developer location-simulation service to set coordinates reported to apps using the device's location services. It is a development/testing facility, not a change to the device's GNSS hardware, mobile carrier, IP address, or network routing. Other apps may detect simulation or use independent location signals.
 
 The bridge attempts to clear simulation when the app exits normally. If the device disconnects or the PC stops unexpectedly, it may not be able to send that clear command. Reconnect the device and use **Stop simulation & restore GPS** if the simulated location remains active.
+
+## Optional routing
+
+[Route preview](routing.md) sends selected test stops to a local Valhalla instance on 127.0.0.1 port 8002 only when requested. The separate service may log requests. Use synthetic or public stops only.

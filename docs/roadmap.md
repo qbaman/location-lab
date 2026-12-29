@@ -18,7 +18,7 @@
 
 ## Working on / upcoming
 
-- [ ] Road-following routes
+- [x] Local Valhalla walking and driving previews in source
 - [ ] Improve reconnect handling using device feedback
 - [ ] A Mac release build
 

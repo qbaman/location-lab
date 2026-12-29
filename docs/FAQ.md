@@ -18,7 +18,7 @@ Yes. Keep the device connected, unlocked as needed, and trusted over USB while u
 
 ## Does route playback follow streets?
 
-Route playback moves in straight segments between stops, so a route can cross buildings. Walking and driving along roads are planned for a future version.
+Route playback moves in straight segments between stops, so a route can cross buildings. In the source version, select [local Valhalla](routing.md) and preview a walking or driving path before playback.
 
 ## How does Current location work?
 
@@ -30,7 +30,7 @@ It is a short, local record of coordinates that Location Lab successfully sent t
 
 ## Are coordinates uploaded to a server?
 
-Location commands go through the browser to the PC's loopback server and then to the device over USB. Location Lab does not operate a cloud service. Visible map tiles are requested directly from OpenStreetMap, which can see the PC's public IP address and tile areas. Any future routing provider will be documented before it is enabled.
+Location commands go through the browser to the PC's loopback server and then to the device over USB. Location Lab does not operate a cloud service. Visible map tiles are requested directly from OpenStreetMap, which can see the PC's public IP address and tile areas. Optional route previews use a separately installed local Valhalla service.
 
 ## Does GitHub Pages host the app?
 

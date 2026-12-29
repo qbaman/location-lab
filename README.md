@@ -99,7 +99,7 @@ When it's ready, Location Lab opens in its own app window. The local server stil
 
 1. **Pick a place.** Search for a town or address, click anywhere on the map, or type coordinates in.
 2. Press **Set device location**. Your iPhone now thinks it's there — open Apple Maps or Snap Maps and check.
-3. **Want to "travel"?** Choose **Route**, click the map to add stops, set a speed, and press play. Your phone moves along the route. (Routes currently move in straight lines between stops; following real roads is planned.)
+3. **Want to "travel"?** Choose **Route**, click the map to add stops, set a speed, and press play. Your phone moves along the route. The v0.4.0 download uses straight lines. From source, you can also [preview walking or driving paths with local Valhalla](docs/routing.md).
 4. **Done?** Press **Clear location** and your phone goes back to its real location. The exit dialog explains how to reset the phone if you choose to keep the simulated location.
 
 Handy extras:
@@ -120,7 +120,7 @@ Handy extras:
 
 This is an early project — Windows portable builds are available on the [Releases page](https://github.com/qbaman/location-lab/releases); Mac and Linux still run from source using the launchers above. Windows is the main tested platform; Mac and Linux still need more real-device testing. If you try it on a Mac, feedback is very welcome.
 
-Current features: local map with place search, coordinate entry, USB device detection, set/clear location, route playback, browser-local history, favourites and recents, a native app window with safe close handling, and readable device/error notifications. Road-following routes are a planned improvement — see the [roadmap](docs/roadmap.md) and [FAQ](docs/FAQ.md).
+Current features: local map with place search, coordinate entry, USB device detection, set/clear location, route playback, browser-local history, favourites and recents, a native app window with safe close handling, and readable device/error notifications. For development status see the [roadmap](docs/roadmap.md) and [FAQ](docs/FAQ.md).
 
 ## Privacy and map data
 
