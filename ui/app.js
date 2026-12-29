@@ -955,13 +955,12 @@
     } finally {
       state.advance = null;
       state.routeRunning = state.stopping;
-      const finish = state.routeSettled;
       state.routeSettled = null;
       if (!state.stopping) setRouteButton(false);
       updateControls();
       renderSummary();
       drawOverlays();
-      finish?.();
+      finishRoute();
     }
   }
 
