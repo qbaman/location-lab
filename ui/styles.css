@@ -307,3 +307,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .toast { top: 8px; right: 8px; width: calc(100vw - 16px); padding: 12px; }
 }
 
+
+.route-profile { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 11px; font-weight: 600; }
+.route-profile select { flex: 1; padding: 7px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--green-soft); font: inherit; }
+#routingControls p { margin: 8px 0; font-size: 11px; line-height: 1.4; color: var(--muted); }

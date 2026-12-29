@@ -8,7 +8,7 @@
     'deviceStatus', 'deviceLabel', 'deviceDetail', 'mapViewport', 'tileLayer', 'routeLayer', 'routeLine',
     'mapMarker', 'mapLoading', 'mapError', 'mapInstructions', 'readoutText', 'latitudeInput',
     'longitudeInput', 'setLocationButton', 'clearLocationButton', 'pointMode', 'routeMode',
-    'pointControls', 'routeControls', 'routeCount', 'routeHint', 'undoStopButton', 'speedInput',
+    'pointControls', 'routeControls', 'routeProfile', 'routingControls', 'previewRoute', 'routeCount', 'routeHint', 'undoStopButton', 'speedInput',
     'speedValue', 'routeDistance', 'routeDuration', 'startRouteButton', 'routeButtonText',
     'clearRouteButton', 'clearRouteSimulationButton', 'zoomIn', 'zoomOut', 'recenterButton', 'toast',
     'toastMessage', 'toastCopyDetails', 'toastDismiss',
@@ -35,6 +35,10 @@
     point: null,
     pointLabel: '',
     route: [],
+    geometry: [],
+    routing: null,
+    advance: null,
+    stopping: false,
     routePosition: null,
     viewedPosition: null,
     speed: 5,
@@ -146,7 +150,7 @@
     }
     const bounds = elements.mapViewport.getBoundingClientRect();
     elements.routeLayer.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
-    const routePoints = state.route.map(mapPosition).filter(Boolean);
+    const routePoints = pathPoints().map(mapPosition).filter(Boolean);
     elements.routeLine.setAttribute('points', routePoints.map((point) => `${point.x},${point.y}`).join(' '));
     const markerPoint = state.mode === 'route'
       ? (state.routePosition || state.route[state.route.length - 1] || null)
@@ -319,7 +323,11 @@
     elements.setLocationButton.disabled = !hasDevice || !state.point || state.routeRunning;
     elements.clearLocationButton.disabled = !hasDevice || !hasSimulation || state.routeRunning;
     elements.clearRouteSimulationButton.disabled = !hasDevice || !hasSimulation || state.routeRunning;
-    elements.startRouteButton.disabled = !hasDevice || state.route.length < 2;
+    elements.routeProfile.disabled = state.routeRunning;
+    elements.routingControls.hidden = !elements.routeProfile.value;
+    elements.previewRoute.disabled = state.routeRunning || state.route.length < 2;
+    elements.previewRoute.textContent = state.routing ? 'Cancel preview' : 'Preview route';
+    elements.startRouteButton.disabled = state.stopping || (!state.routeRunning && (!hasDevice || pathPoints().length < 2));
     elements.undoStopButton.disabled = state.route.length === 0 || state.routeRunning;
     elements.clearRouteButton.disabled = state.route.length === 0 || state.routeRunning;
   }
@@ -750,6 +758,8 @@
   }
 
   function addRoutePoint(point) {
+    if (state.routeRunning) return;
+    invalidateRoute();
     state.route.push(point);
     state.routePosition = point;
     renderRouteDetails();
@@ -758,14 +768,71 @@
     drawOverlays();
   }
 
+  function pathPoints() {
+    return elements.routeProfile.value ? state.geometry : state.route;
+  }
+
+  function invalidateRoute() {
+    state.routing?.abort();
+    state.routing = null;
+    state.geometry = [];
+    state.routePosition = null;
+  }
+
+  elements.routeProfile.addEventListener('change', () => {
+    invalidateRoute();
+    renderRouteDetails();
+    renderSummary();
+  });
+
+  elements.previewRoute.addEventListener('click', async () => {
+    const cancel = Boolean(state.routing);
+    invalidateRoute();
+    const request = new AbortController();
+    if (!cancel) state.routing = request;
+    renderRouteDetails();
+    renderSummary();
+    if (cancel) return;
+    const timer = setTimeout(() => request.abort(), 10000);
+    try {
+      const response = await fetch('/api/route', {
+        method: 'POST',
+        signal: request.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile: elements.routeProfile.value, stops: state.route })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No route found.');
+      if (state.routing !== request) return;
+      state.geometry = data.points;
+      state.routePosition = data.points[0];
+    } catch (error) {
+      if (state.routing === request) {
+        showErrorToast(request.signal.aborted ? new Error('Route preview timed out.') : error);
+      }
+    } finally {
+      clearTimeout(timer);
+      if (state.routing === request) {
+        state.routing = null;
+        renderRouteDetails();
+        renderSummary();
+      }
+    }
+  });
+
   function renderRouteDetails() {
     elements.routeCount.textContent = String(state.route.length);
     elements.routeHint.textContent = state.route.length === 0
       ? 'Click the map to add route points'
       : state.route.length === 1 ? 'Add one more stop to play this route' : 'Click the map to add another stop';
-    const meters = routeDistance(state.route);
-    elements.routeDistance.textContent = state.route.length < 2 ? '—' : formatDistance(meters);
-    elements.routeDuration.textContent = state.route.length < 2 ? '—' : formatDuration(meters / (state.speed * 1000 / 3600));
+    const points = pathPoints();
+    if (elements.routeProfile.value && state.route.length >= 2) {
+      elements.routeHint.textContent = state.routing ? 'Finding a path…'
+        : points.length ? 'Preview ready · stops snapped to path' : 'Preview a path before playing';
+    }
+    const meters = routeDistance(points);
+    elements.routeDistance.textContent = points.length < 2 ? '—' : formatDistance(meters);
+    elements.routeDuration.textContent = points.length < 2 ? '—' : formatDuration(meters / (state.speed * 1000 / 3600));
     updateControls();
     drawOverlays();
   }
@@ -814,6 +881,7 @@
   async function playRoute() {
     if (state.routeRunning) {
       state.routeCancelled = true;
+      state.stopping = true;
       elements.routeButtonText.textContent = 'Stopping…';
       elements.startRouteButton.disabled = true;
       try {
@@ -824,14 +892,16 @@
         showErrorToast(error);
       } finally {
         state.routeRunning = false;
-        state.routePosition = state.route[0] || null;
+        state.stopping = false;
+        state.routePosition = pathPoints()[0] || null;
+        drawOverlays();
         setRouteButton(false);
         updateControls();
         renderSummary();
       }
       return;
     }
-    if (state.route.length < 2) return;
+    if (pathPoints().length < 2 || state.stopping) return;
     state.routeRunning = true;
     state.routeCancelled = false;
     state.exitConfirmed = false;
@@ -839,34 +909,39 @@
     state.routeSettled = new Promise((resolve) => { finishRoute = resolve; });
     setRouteButton(true);
     updateControls();
-    const points = state.route.slice();
-    const metersPerSecond = state.speed * 1000 / 3600;
+    const points = pathPoints().slice();
     try {
       state.routePosition = points[0];
       await sendLocation(points[0], 'Route', true);
       showToast('Route started. The simulated location is moving along your route.');
-      for (let segment = 1; segment < points.length && !state.routeCancelled; segment += 1) {
-        const from = points[segment - 1];
-        const to = points[segment];
-        const duration = distanceBetween(from, to) / metersPerSecond * 1000;
-        const start = performance.now();
-        if (duration < 150) {
+      // Carry overshoot across short edges and account for time spent sending.
+      let previous = performance.now();
+      let remaining = 0;
+      state.advance = () => {
+        const now = performance.now();
+        remaining += (now - previous) * state.speed / 3600;
+        previous = now;
+      };
+      let index = 1;
+      while (!state.routeCancelled && index < points.length) {
+        await sleep(250);
+        if (state.routeCancelled) break;
+        state.advance();
+        while (index < points.length) {
+          const from = points[index - 1];
+          const to = points[index];
+          const length = distanceBetween(from, to);
+          if (remaining < length) {
+            state.routePosition = interpolate(from, to, remaining / length);
+            break;
+          }
+          remaining -= length;
           state.routePosition = to;
-          await sendLocation(to, 'Route', false);
-          renderSummary();
-          drawOverlays();
-          continue;
+          index += 1;
         }
-        while (!state.routeCancelled) {
-          await sleep(Math.min(1000, Math.max(100, duration - (performance.now() - start))));
-          if (state.routeCancelled) break;
-          const progress = clamp((performance.now() - start) / duration, 0, 1);
-          state.routePosition = interpolate(from, to, progress);
-          await sendLocation(state.routePosition, 'Route', false);
-          renderSummary();
-          drawOverlays();
-          if (progress >= 1) break;
-        }
+        await sendLocation(state.routePosition, 'Route', false);
+        renderSummary();
+        drawOverlays();
       }
       if (!state.routeCancelled) {
         state.routePosition = points[points.length - 1];
@@ -878,10 +953,11 @@
       showErrorToast(error);
       await refreshDevice();
     } finally {
-      state.routeRunning = false;
+      state.advance = null;
+      state.routeRunning = state.stopping;
       const finish = state.routeSettled;
       state.routeSettled = null;
-      setRouteButton(false);
+      if (!state.stopping) setRouteButton(false);
       updateControls();
       renderSummary();
       drawOverlays();
@@ -897,6 +973,7 @@
   }
 
   function updateSpeed() {
+    state.advance?.();
     state.speed = Number(elements.speedInput.value);
     elements.speedValue.textContent = String(state.speed);
     const percent = ((state.speed - 1) / 119) * 100;
@@ -1065,6 +1142,7 @@
   }
 
   elements.undoStopButton.addEventListener('click', () => {
+    invalidateRoute();
     state.route.pop();
     state.routePosition = state.route[state.route.length - 1] || null;
     renderRouteDetails();
@@ -1072,6 +1150,7 @@
   });
 
   elements.clearRouteButton.addEventListener('click', () => {
+    invalidateRoute();
     state.route = [];
     state.routePosition = null;
     renderRouteDetails();

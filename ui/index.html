@@ -120,6 +120,17 @@
             <div><strong>stops added</strong><small id="routeHint">Click the map to add route points</small></div>
             <button class="text-button" id="undoStopButton" type="button" disabled>Undo</button>
           </div>
+          <label class="route-profile">Path
+            <select id="routeProfile">
+              <option value="">Straight lines</option>
+              <option value="pedestrian">Local Valhalla · Walk</option>
+              <option value="auto">Local Valhalla · Drive</option>
+            </select>
+          </label>
+          <div id="routingControls" hidden>
+            <p>Preview sends these test stops to Valhalla on this computer (127.0.0.1:8002). Use public or synthetic stops only. Requires a local router with map data.</p>
+            <button type="button" id="previewRoute" class="secondary-button">Preview route</button>
+          </div>
           <div class="speed-block">
             <div class="speed-heading"><label for="speedInput">Movement speed</label><strong><span id="speedValue">5</span><small>km/h</small></strong></div>
             <input id="speedInput" class="speed-slider" type="range" min="1" max="120" value="5" aria-label="Movement speed in kilometres per hour">
@@ -131,7 +142,7 @@
             <button class="icon-button clear-route" id="clearRouteButton" type="button" aria-label="Clear route" title="Clear route" disabled>×</button>
           </div>
           <button class="secondary-button route-restore" id="clearRouteSimulationButton" type="button" disabled><span aria-hidden="true">↻</span>Stop simulation &amp; restore GPS</button>
-          <p class="route-note">Route points are sent one at a time to make movement feel natural.</p>
+          <p class="route-note">Speed presets change movement speed only. Choose the path separately.</p>
         </section>
 
         <details class="history-card saved-places-card" id="favouritesPanel">
