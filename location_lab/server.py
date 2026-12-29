@@ -20,6 +20,7 @@ from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 
 from .device import DeviceBridge
+from .routing import route as build_route
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -119,6 +120,8 @@ class RequestHandler(BaseHTTPRequestHandler):
                 longitude = _coordinate(body, "longitude", -180, 180)
                 self.server.bridge.set_location(latitude, longitude)
                 self._json_response(200, {"ok": True, "latitude": latitude, "longitude": longitude})
+            elif route == "/api/route":
+                self._json_response(200, {"ok": True, "points": build_route(body)})
             elif route == "/api/clear":
                 self.server.bridge.clear()
                 self._json_response(200, {"ok": True})
